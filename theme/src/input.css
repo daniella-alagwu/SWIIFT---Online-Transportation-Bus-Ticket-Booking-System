@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pool-blue: #b9e5ec;
+  --color-dark-cocoa: #3d231e;
+  --color-solar-yellow: #ffd33d;
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+}
