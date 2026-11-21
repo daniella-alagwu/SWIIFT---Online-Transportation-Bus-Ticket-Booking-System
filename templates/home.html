@@ -3,17 +3,27 @@
 {% block title %}SWIIFT | Bus Ticket Booking System{% endblock %}
 
 {% block content %}
+
 <header class="border-b border-dark-cocoa/20">
   <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-    <a href="/" class="font-serif text-2xl font-bold tracking-tight text-dark-cocoa">
+    <a
+      href="/"
+      class="font-serif text-2xl font-bold tracking-tight text-dark-cocoa"
+    >
       SWIIFT
     </a>
+
     <nav class="flex items-center gap-6 text-sm font-medium text-dark-cocoa">
       <a href="#routes" class="hover:underline">Routes</a>
       <a href="#schedules" class="hover:underline">Schedules</a>
       <a href="#manage" class="hover:underline">Manage Booking</a>
+
       <a href="/login/" class="hover:underline">Sign In</a>
-      <a href="/register/" class="bg-dark-cocoa text-pool-blue px-4 py-2 text-sm font-medium">
+
+      <a
+        href="/register/"
+        class="bg-dark-cocoa text-pool-blue px-4 py-2 text-sm font-medium"
+      >
         Register
       </a>
     </nav>
@@ -25,32 +35,55 @@
     <p class="text-xs uppercase tracking-widest text-dark-cocoa/80 mb-3">
       BASCODETECH Transportation System
     </p>
-    <h1 class="font-serif text-5xl md:text-6xl font-semibold leading-tight text-dark-cocoa mb-4">
+
+    <h1
+      class="font-serif text-5xl md:text-6xl font-semibold leading-tight text-dark-cocoa mb-4"
+    >
       Book bus tickets across routes.
     </h1>
+
     <p class="text-base text-dark-cocoa/85 mb-8">
-      Search schedules, select available seats, and manage your reservations online.
+      Search schedules, select available seats, and manage your reservations
+      online.
     </p>
 
-    <form method="get" action="/search/" class="bg-white border border-dark-cocoa p-4 grid grid-cols-1 md:grid-cols-4 gap-3">
-      <div>
-        <label for="from" class="block text-xs font-semibold uppercase tracking-wide mb-1">From</label>
-        <input id="from" name="origin" type="text" placeholder="Departure city" class="w-full border border-dark-cocoa/40 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label for="to" class="block text-xs font-semibold uppercase tracking-wide mb-1">To</label>
-        <input id="to" name="destination" type="text" placeholder="Destination" class="w-full border border-dark-cocoa/40 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label for="date" class="block text-xs font-semibold uppercase tracking-wide mb-1">Date</label>
-        <input id="date" name="date" type="date" class="w-full border border-dark-cocoa/40 px-3 py-2 text-sm" />
-      </div>
-      <div class="flex items-end">
-        <button type="submit" class="w-full bg-solar-yellow text-dark-cocoa font-semibold px-4 py-2.5 text-sm border border-dark-cocoa hover:brightness-95">
-          Search buses
-        </button>
-      </div>
-    </form>
+    <div class="flex flex-wrap items-center gap-4">
+      <a
+        href="#schedules"
+        class="bg-solar-yellow text-dark-cocoa font-semibold px-5 py-2.5 text-sm border border-dark-cocoa hover:brightness-95"
+      >
+        Explore Schedules
+      </a>
+
+      <a
+        href="#routes"
+        class="border border-dark-cocoa text-dark-cocoa font-medium px-5 py-2.5 text-sm"
+      >
+        View Routes
+      </a>
+    </div>
   </div>
 </main>
+
+<section id="routes" class="max-w-7xl mx-auto px-6 py-16">
+  <h2 class="font-serif text-3xl text-dark-cocoa mb-4">Popular Routes</h2>
+  <p class="text-dark-cocoa/80">
+    Lagos → Abuja, Lagos → Ibadan, Abuja → Kaduna, Port Harcourt → Lagos.
+  </p>
+</section>
+
+<section id="schedules" class="max-w-7xl mx-auto px-6 py-16 bg-white">
+  <h2 class="font-serif text-3xl text-dark-cocoa mb-4">Schedules</h2>
+  <p class="text-dark-cocoa/80">
+    View available departures, arrival times, and seat availability.
+  </p>
+</section>
+
+<section id="manage" class="max-w-7xl mx-auto px-6 py-16">
+  <h2 class="font-serif text-3xl text-dark-cocoa mb-4">Manage Booking</h2>
+  <p class="text-dark-cocoa/80">
+    Modify, cancel, or review your existing reservations.
+  </p>
+</section>
+
 {% endblock %}
