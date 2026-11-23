@@ -289,3 +289,190 @@ class RouteViewTests(TestCase):
         response = strict_client.post(self.create_url, self.valid_data())
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Route.objects.count(), 0)
+
+class BusViewTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("busadmin", password="StrongPass123", is_staff=True)
+        self.normal = User.objects.create_user("buspassenger", password="StrongPass123")
+        self.client.force_login(self.admin)
+        self.list_url = reverse("transport:bus_list")
+        self.create_url = reverse("transport:bus_create")
+
+    def valid_data(self, **overrides):
+        data = {
+            "name_or_plate": "LAG-123-XY",
+            "bus_type": "LUXURY",
+            "total_seats": "40",
+            "is_active": "on",
+        }
+        data.update(overrides)
+        return data
+
+    def test_anonymous_user_is_redirected_to_login(self):
+        self.client.logout()
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response["Location"])
+
+    def test_non_admin_gets_403(self):
+        self.client.force_login(self.normal)
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_can_open_list(self):
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "transport/bus_list.html")
+
+    def test_empty_list_shows_message(self):
+        response = self.client.get(self.list_url)
+        self.assertContains(response, "No buses found.")
+
+    def test_list_is_sorted_alphabetically(self):
+        Bus.objects.create(name_or_plate="zeta", total_seats=10)
+        Bus.objects.create(name_or_plate="Alpha", total_seats=10)
+        Bus.objects.create(name_or_plate="beta", total_seats=10)
+        response = self.client.get(self.list_url)
+        names = [bus.name_or_plate for bus in response.context["buses"]]
+        self.assertEqual(names, ["Alpha", "beta", "zeta"])
+
+    def test_list_shows_schedule_count(self):
+        build_schedule().save()
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.context["buses"][0].schedule_count, 1)
+
+    def test_search_filters_by_plate(self):
+        Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        Bus.objects.create(name_or_plate="KAN-999-ZZ", total_seats=40)
+        response = self.client.get(self.list_url, {"q": "kan"})
+        self.assertContains(response, "KAN-999-ZZ")
+        self.assertNotContains(response, "LAG-123-XY")
+
+    def test_status_filter_shows_only_inactive_buses(self):
+        Bus.objects.create(name_or_plate="AAA-111", total_seats=40)
+        Bus.objects.create(name_or_plate="BBB-222", total_seats=40, is_active=False)
+        response = self.client.get(self.list_url, {"status": "inactive"})
+        self.assertContains(response, "BBB-222")
+        self.assertNotContains(response, "AAA-111")
+
+    def test_type_filter_shows_only_matching_type(self):
+        Bus.objects.create(name_or_plate="LUX-1", bus_type="LUXURY", total_seats=30)
+        Bus.objects.create(name_or_plate="STD-1", bus_type="STANDARD", total_seats=50)
+        response = self.client.get(self.list_url, {"type": "LUXURY"})
+        self.assertContains(response, "LUX-1")
+        self.assertNotContains(response, "STD-1")
+
+    def test_admin_can_create_bus(self):
+        response = self.client.post(self.create_url, self.valid_data())
+        self.assertRedirects(response, self.list_url)
+        bus = Bus.objects.get(name_or_plate="LAG-123-XY")
+        self.assertEqual(bus.total_seats, 40)
+        self.assertEqual(bus.bus_type, "LUXURY")
+
+    def test_create_shows_success_message(self):
+        response = self.client.post(self.create_url, self.valid_data(), follow=True)
+        self.assertContains(response, "was added")
+
+    def test_create_trims_extra_spaces(self):
+        self.client.post(self.create_url, self.valid_data(name_or_plate="  LAG-9  "))
+        self.assertTrue(Bus.objects.filter(name_or_plate="LAG-9").exists())
+
+    def test_create_duplicate_plate_is_blocked_ignoring_case(self):
+        Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        response = self.client.post(self.create_url, self.valid_data(name_or_plate="lag-123-xy"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 1)
+        self.assertContains(response, "already exists")
+
+    def test_create_with_zero_seats_is_blocked(self):
+        response = self.client.post(self.create_url, self.valid_data(total_seats="0"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_create_with_negative_seats_is_blocked(self):
+        response = self.client.post(self.create_url, self.valid_data(total_seats="-5"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_create_with_non_number_seats_is_blocked(self):
+        response = self.client.post(self.create_url, self.valid_data(total_seats="abc"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_create_requires_plate(self):
+        response = self.client.post(self.create_url, self.valid_data(name_or_plate=""))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_create_with_invalid_type_is_blocked(self):
+        response = self.client.post(self.create_url, self.valid_data(bus_type="TRAIN"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_admin_can_edit_bus(self):
+        bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        url = reverse("transport:bus_edit", args=[bus.pk])
+        response = self.client.post(url, self.valid_data(total_seats="50", bus_type="SLEEPER"))
+        self.assertRedirects(response, self.list_url)
+        bus.refresh_from_db()
+        self.assertEqual(bus.total_seats, 50)
+        self.assertEqual(bus.bus_type, "SLEEPER")
+
+    def test_edit_without_changing_plate_is_allowed(self):
+        bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        url = reverse("transport:bus_edit", args=[bus.pk])
+        response = self.client.post(url, self.valid_data())
+        self.assertRedirects(response, self.list_url)
+
+    def test_edit_to_existing_plate_is_blocked(self):
+        Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        second = Bus.objects.create(name_or_plate="KAN-999-ZZ", total_seats=30)
+        url = reverse("transport:bus_edit", args=[second.pk])
+        response = self.client.post(url, self.valid_data(name_or_plate="LAG-123-XY"))
+        self.assertEqual(response.status_code, 200)
+        second.refresh_from_db()
+        self.assertEqual(second.name_or_plate, "KAN-999-ZZ")
+
+    def test_edit_unknown_bus_returns_404(self):
+        response = self.client.get(reverse("transport:bus_edit", args=[9999]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_toggle_switches_status_both_ways(self):
+        bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        url = reverse("transport:bus_toggle", args=[bus.pk])
+        response = self.client.post(url, follow=True)
+        self.assertContains(response, "was deactivated")
+        bus.refresh_from_db()
+        self.assertFalse(bus.is_active)
+        response = self.client.post(url, follow=True)
+        self.assertContains(response, "was activated")
+        bus.refresh_from_db()
+        self.assertTrue(bus.is_active)
+
+    def test_toggle_rejects_get_requests(self):
+        bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        response = self.client.get(reverse("transport:bus_toggle", args=[bus.pk]))
+        self.assertEqual(response.status_code, 405)
+
+    def test_toggle_requires_login(self):
+        bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        self.client.logout()
+        response = self.client.post(reverse("transport:bus_toggle", args=[bus.pk]))
+        self.assertEqual(response.status_code, 302)
+        bus.refresh_from_db()
+        self.assertTrue(bus.is_active)
+
+    def test_toggle_blocked_for_non_admin(self):
+        bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        self.client.force_login(self.normal)
+        response = self.client.post(reverse("transport:bus_toggle", args=[bus.pk]))
+        self.assertEqual(response.status_code, 403)
+        bus.refresh_from_db()
+        self.assertTrue(bus.is_active)
+
+    def test_forms_need_csrf_token(self):
+        strict_client = Client(enforce_csrf_checks=True)
+        strict_client.force_login(self.admin)
+        response = strict_client.post(self.create_url, self.valid_data())
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Bus.objects.count(), 0)

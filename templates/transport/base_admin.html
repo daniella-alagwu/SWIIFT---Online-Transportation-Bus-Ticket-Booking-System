@@ -7,18 +7,18 @@
   .bg-green-600 { background-color: #16a34a; }
   .border-green-700 { border-color: #15803d; }
   .text-white { color: #ffffff; }
-  .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
   .hover\:bg-red-700:hover { background-color: #b91c1c; }
   .hover\:bg-green-700:hover { background-color: #15803d; }
 </style>
 
 <header class="border-b border-dark-cocoa/20">
-  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+  <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 sm:px-6">
     <a href="{% url 'home' %}" class="font-serif text-2xl font-bold tracking-tight text-dark-cocoa">
       SWIIFT
     </a>
-    <nav class="flex items-center gap-6 text-sm font-medium text-dark-cocoa">
+    <nav class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-dark-cocoa">
       <a href="{% url 'transport:route_list' %}" class="hover:underline">Routes</a>
+      <a href="{% url 'transport:bus_list' %}" class="hover:underline">Buses</a>
     </nav>
   </div>
 </header>
@@ -66,7 +66,7 @@
 })();
 </script>
 
-<main class="max-w-7xl mx-auto px-6 py-10">
+<main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
   {% block page %}{% endblock %}
 </main>
 {% endblock %}
