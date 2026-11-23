@@ -1,0 +1,50 @@
+{% extends "transport/base_admin.html" %}
+
+{% block title %}{{ title }} | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="max-w-2xl">
+  <p class="text-xs uppercase tracking-widest text-dark-cocoa/80 mb-1">Transport management</p>
+  <h1 class="font-serif text-4xl font-semibold text-dark-cocoa mb-6">{{ title }}</h1>
+
+  <form method="post" class="bg-white border border-dark-cocoa rounded-xl p-6 space-y-4">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="rounded-lg border border-dark-cocoa bg-pool-blue px-4 py-3 text-sm font-semibold">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}" class="block text-xs font-semibold uppercase tracking-wide mb-1">
+        {{ field.label }}
+      </label>
+      {{ field }}
+      {% if field.help_text %}
+      <p class="text-xs text-dark-cocoa/70 mt-1">{{ field.help_text }}</p>
+      {% endif %}
+      {% for error in field.errors %}
+      <p class="text-xs font-semibold mt-1">{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="flex items-center gap-3 pt-2">
+      <button type="submit" class="rounded-lg bg-solar-yellow text-dark-cocoa font-semibold px-5 py-2.5 text-sm border border-dark-cocoa shadow-sm transition hover:brightness-95">
+        Save route
+      </button>
+      <a href="{% url 'transport:route_list' %}" class="rounded-lg border border-dark-cocoa px-5 py-2.5 text-sm font-semibold transition hover:bg-white">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% if form.errors %}
+<script>
+showToast("This route could not be saved. Please check the form.", "error", "form");
+</script>
+{% endif %}
+{% endblock %}

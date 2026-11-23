@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .bg-red-600 { background-color: #dc2626; }
+  .border-red-700 { border-color: #b91c1c; }
+  .bg-green-600 { background-color: #16a34a; }
+  .border-green-700 { border-color: #15803d; }
+  .text-white { color: #ffffff; }
+  .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+  .hover\:bg-red-700:hover { background-color: #b91c1c; }
+  .hover\:bg-green-700:hover { background-color: #15803d; }
+</style>
+
+<header class="border-b border-dark-cocoa/20">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+    <a href="{% url 'home' %}" class="font-serif text-2xl font-bold tracking-tight text-dark-cocoa">
+      SWIIFT
+    </a>
+    <nav class="flex items-center gap-6 text-sm font-medium text-dark-cocoa">
+      <a href="{% url 'transport:route_list' %}" class="hover:underline">Routes</a>
+    </nav>
+  </div>
+</header>
+
+<div id="toast-root" class="fixed right-4 top-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2">
+  {% for message in messages %}
+  <div data-toast class="cursor-pointer rounded-xl border border-dark-cocoa px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ease-out {% if message.tags == 'error' %}bg-white{% else %}bg-solar-yellow{% endif %}">{{ message }}</div>
+  {% endfor %}
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById("toast-root");
+
+  function dismiss(el) {
+    if (!el.parentNode) { return; }
+    el.classList.add("opacity-0", "translate-x-4");
+    setTimeout(function () {
+      if (el.parentNode) { el.parentNode.removeChild(el); }
+    }, 300);
+  }
+
+  function track(el) {
+    el.addEventListener("click", function () { dismiss(el); });
+    setTimeout(function () { dismiss(el); }, 2000);
+  }
+
+  window.showToast = function (text, type, key) {
+    if (key) {
+      var old = root.querySelector('[data-key="' + key + '"]');
+      if (old) { old.parentNode.removeChild(old); }
+    }
+    var el = document.createElement("div");
+    el.setAttribute("role", "status");
+    if (key) { el.setAttribute("data-key", key); }
+    el.className = "cursor-pointer rounded-xl border border-dark-cocoa px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ease-out opacity-0 translate-x-4 " + (type === "error" ? "bg-white" : "bg-solar-yellow");
+    el.textContent = text;
+    root.appendChild(el);
+    void el.offsetWidth;
+    el.classList.remove("opacity-0", "translate-x-4");
+    track(el);
+  };
+
+  Array.prototype.forEach.call(root.querySelectorAll("[data-toast]"), track);
+})();
+</script>
+
+<main class="max-w-7xl mx-auto px-6 py-10">
+  {% block page %}{% endblock %}
+</main>
+{% endblock %}
