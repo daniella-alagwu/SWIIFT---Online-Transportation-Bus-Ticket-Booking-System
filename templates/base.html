@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="{% static 'css/output.css' %}" />
     {% block extra_css %}{% endblock %}
   </head>
-  <body class="bg-pool-blue text-dark-cocoa font-sans antialiased">
+  <body class="{% block body_class %}bg-pool-blue{% endblock %} text-dark-cocoa font-sans antialiased">
     {% block content %}{% endblock %}
 
     {% block extra_js %}{% endblock %}

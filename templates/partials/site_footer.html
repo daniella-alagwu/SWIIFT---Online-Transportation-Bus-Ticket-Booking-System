@@ -1,0 +1,528 @@
+{% load static %}
+<style>
+  .swiift-footer {
+    position: relative;
+    background-color: var(--color-pool-blue, #b9e5ec);
+    color: var(--color-dark-cocoa, #3d231e);
+    padding: 3rem 1.25rem 1.5rem;
+    font-family: "DM Serif Display", Georgia, serif;
+  }
+  @media (min-width: 768px) {
+    .swiift-footer {
+      padding: 3.5rem 2.5rem 1.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .swiift-footer {
+      padding: 3.5rem 5rem 1.5rem;
+    }
+  }
+
+  /* ---------- Wavy water top edge ---------- */
+  .swiift-wave {
+    --wave-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30C100 5 200 5 300 30S500 55 600 30S800 5 900 30S1100 55 1200 30V60H0Z'/%3E%3C/svg%3E");
+    --wave-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30C66 10 133 10 200 30S333 50 400 30S533 10 600 30S733 50 800 30S933 10 1000 30S1133 50 1200 30V60H0Z'/%3E%3C/svg%3E");
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% - 1px);
+    height: 56px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .swiift-wave i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+    -webkit-mask-size: 1200px 100%;
+    mask-size: 1200px 100%;
+    animation: swiift-wave-flow linear infinite;
+  }
+  /* Back layer: faint blue, slower, flows the opposite way */
+  .swiift-wave-back {
+    top: 0;
+    background-color: var(--color-pool-blue, #b9e5ec);
+    opacity: 0.55;
+    -webkit-mask-image: var(--wave-b);
+    mask-image: var(--wave-b);
+    animation-duration: 16s;
+    animation-direction: reverse;
+  }
+  /* Yellow line: same wave as the front layer, peeks out 5px above it */
+  .swiift-wave-line {
+    top: 0;
+    background-color: var(--color-solar-yellow, #ffd33d);
+    -webkit-mask-image: var(--wave-a);
+    mask-image: var(--wave-a);
+    animation-duration: 9s;
+  }
+  /* Front layer: exactly the footer color so it blends into the body */
+  .swiift-wave-front {
+    top: 5px;
+    background-color: var(--color-pool-blue, #b9e5ec);
+    -webkit-mask-image: var(--wave-a);
+    mask-image: var(--wave-a);
+    animation-duration: 9s;
+  }
+  @keyframes swiift-wave-flow {
+    from {
+      -webkit-mask-position: 0 0;
+      mask-position: 0 0;
+    }
+    to {
+      -webkit-mask-position: 1200px 0;
+      mask-position: 1200px 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .swiift-wave {
+      height: 40px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .swiift-wave i {
+      animation: none;
+    }
+  }
+  /* ---------- End wave ---------- */
+
+  .swiift-footer-inner {
+    max-width: 80rem;
+    margin: 0 auto;
+  }
+  .swiift-footer-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid rgba(61, 35, 30, 0.2);
+  }
+  @media (min-width: 768px) {
+    .swiift-footer-grid {
+      grid-template-columns: 1.2fr 1.3fr 0.8fr;
+      align-items: start;
+    }
+  }
+  .swiift-footer h3 {
+    font-family: "DM Serif Display", Georgia, serif;
+    font-size: 1.25rem;
+    font-weight: 400;
+    color: var(--color-dark-cocoa, #3d231e);
+    margin: 0 0 0.85rem;
+    -webkit-text-stroke: 0.35px currentColor;
+  }
+  .swiift-footer p,
+  .swiift-footer address {
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--color-dark-cocoa, #3d231e);
+    margin: 0 0 0.75rem;
+    font-style: normal;
+  }
+  .swiift-footer svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+  }
+  .swiift-footer-contact-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+    font-size: 0.9rem;
+    color: var(--color-dark-cocoa, #3d231e);
+  }
+  .swiift-footer-icon {
+    color: var(--color-dark-cocoa, #3d231e);
+    margin-top: 0.15rem;
+  }
+
+  /* Social icons – real brand colors */
+  .swiift-footer-socials {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-top: 1rem;
+  }
+  .swiift-footer-socials a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.6rem;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(61, 35, 30, 0.2);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .swiift-footer-socials a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(61, 35, 30, 0.28);
+  }
+  .swiift-footer-socials a svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+  .swiift-social-instagram {
+    background: linear-gradient(
+      45deg,
+      #feda75 0%,
+      #fa7e1e 25%,
+      #d62976 50%,
+      #962fbf 75%,
+      #4f5bd5 100%
+    );
+  }
+  .swiift-social-linkedin {
+    background-color: #0a66c2;
+  }
+  .swiift-social-facebook {
+    background-color: #1877f2;
+    border-radius: 9999px !important;
+  }
+
+  .swiift-footer-links-col {
+    display: flex;
+    flex-direction: column;
+  }
+  @media (min-width: 768px) {
+    .swiift-footer-links-col {
+      justify-self: end;
+      text-align: left;
+    }
+  }
+  .swiift-footer-links-list {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.9rem;
+  }
+  .swiift-footer-links-list a {
+    position: relative;
+    color: var(--color-dark-cocoa, #3d231e);
+    text-decoration: none;
+    padding-bottom: 2px;
+  }
+  /* Yellow underline slides in on hover, same idea as your nav links */
+  .swiift-footer-links-list a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--color-solar-yellow, #ffd33d);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 250ms ease;
+  }
+  .swiift-footer-links-list a:hover::after,
+  .swiift-footer-links-list a:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  .swiift-footer-bottom {
+    padding-top: 1.25rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--color-dark-cocoa, #3d231e);
+  }
+  .swiift-footer-legal {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 0.35rem;
+  }
+  .swiift-mobile-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background-color: #ffffff;
+    border-top: 2px solid var(--color-solar-yellow, #ffd33d);
+    margin: 0;
+    padding: 0;
+  }
+  @media (min-width: 768px) {
+    .swiift-mobile-bar {
+      display: none;
+    }
+  }
+  .swiift-mobile-bar nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    height: 3.75rem;
+    font-family: "DM Serif Display", Georgia, serif;
+  }
+  .swiift-mobile-bar a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    color: var(--color-dark-cocoa, #3d231e);
+    text-decoration: none;
+  }
+  .swiift-mobile-bar a:hover {
+    color: #1d4ed8;
+  }
+</style>
+
+<footer class="swiift-footer pt-12 pb-6 px-5 sm:px-10 lg:px-20">
+  <!-- Animated wavy top edge -->
+  <div class="swiift-wave" aria-hidden="true">
+    <i class="swiift-wave-back"></i>
+    <i class="swiift-wave-line"></i>
+    <i class="swiift-wave-front"></i>
+  </div>
+
+  <div class="swiift-footer-inner container mx-auto">
+    <div class="swiift-footer-grid grid grid-cols-1 gap-10 pb-8 md:grid-cols-3">
+      <!-- Column 1 (Left): Brand & Contact Block -->
+      <div>
+        <div class="mb-3">
+          <a href="{% url 'home' %}" class="inline-flex items-center gap-2.5">
+            <img
+              src="{% static 'images/logo.svg' %}"
+              alt="SWIIFT"
+              class="w-auto h-9 object-contain"
+            />
+          </a>
+        </div>
+        <p>
+          BASCODETECH Transportation System. <br />
+          Intercity Terminal Hub, Lagos.
+        </p>
+        <div class="swiift-footer-contact-row">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.6"
+            stroke="currentColor"
+            class="swiift-footer-icon"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"
+            />
+          </svg>
+          <span>+234 800 000 0000</span>
+        </div>
+        <div class="swiift-footer-contact-row">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.6"
+            stroke="currentColor"
+            class="swiift-footer-icon"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"
+            />
+          </svg>
+          <span>support@swiift-transit.example</span>
+        </div>
+
+        <!-- Social Icons (real brand colors) -->
+        <div class="swiift-footer-socials">
+          <!-- Instagram -->
+          <a
+            href="https://www.instagram.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram"
+            class="swiift-social-instagram"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+
+          <!-- LinkedIn -->
+          <a
+            href="https://www.linkedin.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="LinkedIn"
+            class="swiift-social-linkedin"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M4.98 3.5A1.98 1.98 0 1 0 5 7.46a1.98 1.98 0 0 0-.02-3.96zM3.5 8.5h3V20h-3zm5 0h2.88v1.57h.04c.4-.76 1.38-1.57 2.85-1.57 3.05 0 3.61 2.01 3.61 4.62V20h-3v-5.94c0-1.42-.03-3.25-1.98-3.25-1.98 0-2.28 1.55-2.28 3.14V20h-3z"
+              />
+            </svg>
+          </a>
+
+          <!-- Facebook -->
+          <a
+            href="https://www.facebook.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Facebook"
+            class="swiift-social-facebook"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07c0 6.03 4.39 11.03 10.13 11.93v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.54-4.69 1.32 0 2.69.24 2.69.24v2.96h-1.51c-1.49 0-1.95.93-1.95 1.88v2.26h3.33l-.53 3.49H13.9V24C19.63 23.1 24 18.1 24 12.07z"
+              />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <h3>Our Standard</h3>
+        <p>
+          SWIIFT is built for dependable intercity travel with real-time seat
+          selection, transparent fares, and punctual daily departures across
+          major regional terminals.
+        </p>
+        <p>
+          Primary corridors include Lagos to Abuja, Lagos to Ibadan, Abuja to
+          Kaduna, and Port Harcourt to Lagos.
+        </p>
+      </div>
+
+      <!-- Column 3 (Far Right): Neat Block Links -->
+      <div class="swiift-footer-links-col">
+        <h3>Quick Links</h3>
+        <div class="swiift-footer-links-list">
+          <a href="{% url 'home' %}">Home</a>
+          <a href="{% url 'routes' %}">Routes</a>
+          <a href="{% url 'schedules' %}">Schedules</a>
+          <a href="{% url 'manage_booking' %}">Manage Booking</a>
+          <a href="{% url 'about' %}">About SWIIFT</a>
+          <a href="{% url 'contact' %}">Contact</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Copyright & Plain Text Row -->
+    <div class="swiift-footer-bottom">
+      <p style="margin-bottom: 0.25rem">
+        © 2026 SWIIFT — BASCODETECH Transportation System. &nbsp; &nbsp; All
+        rights reserved.
+      </p>
+      <div class="swiift-footer-legal">
+        <span>Legal Notice</span>
+        <span>·</span>
+        <span>Terms of Service</span>
+        <span>·</span>
+        <span>Privacy Policy</span>
+        <span>·</span>
+        <span>Cookie Policy</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <menu class="swiift-mobile-bar md:hidden">
+    <nav>
+      <a id="bottomenu" href="{% url 'home' %}">
+        <svg
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+          />
+        </svg>
+        <span>Home</span>
+      </a>
+
+      <a id="bottomenu" href="{% url 'routes' %}">
+        <svg
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z"
+          />
+        </svg>
+        <span>Routes</span>
+      </a>
+
+      <a id="bottomenu" href="{% url 'schedules' %}">
+        <svg
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+          />
+        </svg>
+        <span>Schedules</span>
+      </a>
+
+      <a id="bottomenu" href="{% url 'manage_booking' %}">
+        <svg
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z"
+          />
+        </svg>
+        <span>Tickets</span>
+      </a>
+
+      <a id="bottomenu" href="{% url 'contact' %}">
+        <svg
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"
+          />
+        </svg>
+        <span>Contact</span>
+      </a>
+    </nav>
+  </menu>
+</footer>

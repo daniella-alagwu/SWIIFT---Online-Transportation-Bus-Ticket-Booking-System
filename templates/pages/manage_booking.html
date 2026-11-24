@@ -1,0 +1,18 @@
+{% extends "site_base.html" %}
+
+{% block title %}Manage Booking | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="max-w-2xl">
+  <p class="text-xs uppercase tracking-[0.15em] text-dark-cocoa/70 mb-3">Manage Booking</p>
+  <h1 class="font-serif font-normal text-4xl md:text-5xl text-dark-cocoa mb-6">Your trips in one place</h1>
+  <p class="text-dark-cocoa/85 mb-4">
+    Signed-in passengers will see upcoming and past trips here, open any ticket by its
+    booking reference, and cancel eligible bookings before the cut-off time.
+  </p>
+  {# Placeholder until the bookings and accounts apps have views. #}
+  <p class="rounded-xl border border-dashed border-dark-cocoa/30 p-5 text-sm text-dark-cocoa/75">
+    Booking management is not available yet. It opens once passenger accounts and bookings are built.
+  </p>
+</div>
+{% endblock %}

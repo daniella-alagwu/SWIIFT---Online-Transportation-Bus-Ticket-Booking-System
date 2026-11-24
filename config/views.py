@@ -1,5 +1,78 @@
+from django.db.models import Q
+from django.db.models.functions import Lower
 from django.shortcuts import render
+from django.utils import timezone
+
+from transport.models import Route, Schedule
+from transport.permissions import is_admin_user
+
+
+def _upcoming_schedules():
+    """Departures from today onwards, with route and bus loaded in one query."""
+    return (
+        Schedule.objects.select_related("route", "bus")
+        .filter(departure_date__gte=timezone.localdate())
+        .order_by("departure_date", "departure_time")
+    )
 
 
 def home(request):
-    return render(request, "home.html")
+    popular_routes = Route.objects.filter(is_active=True).order_by(Lower("origin"), Lower("destination"))[:6]
+    next_departures = [
+        s for s in _upcoming_schedules().filter(status=Schedule.Status.SCHEDULED)[:20]
+        if s.is_bookable
+    ][:5]
+    context = {"popular_routes": popular_routes, "next_departures": next_departures}
+    return render(request, "home.html", context)
+
+
+def routes(request):
+    """Public route list. Staff also see inactive routes and a link to route management."""
+    is_staff_view = is_admin_user(request.user)
+    route_qs = Route.objects.order_by(Lower("origin"), Lower("destination"))
+    if not is_staff_view:
+        route_qs = route_qs.filter(is_active=True)
+    context = {
+        "routes": route_qs,
+        "query": request.GET.get("q", "").strip(),
+        "is_staff_view": is_staff_view,
+    }
+    return render(request, "pages/routes.html", context)
+
+
+def schedules(request):
+    """Upcoming departures. The landing page search form submits here."""
+    origin = request.GET.get("origin", "").strip()
+    destination = request.GET.get("destination", "").strip()
+    date = request.GET.get("date", "").strip()
+
+    schedule_qs = _upcoming_schedules().filter(route__is_active=True)
+    if origin:
+        schedule_qs = schedule_qs.filter(route__origin__icontains=origin)
+    if destination:
+        schedule_qs = schedule_qs.filter(route__destination__icontains=destination)
+    if date:
+        schedule_qs = schedule_qs.filter(departure_date=date)
+
+    now = timezone.now()
+    schedule_list = [s for s in schedule_qs if s.departure_datetime > now]
+
+    context = {
+        "schedules": schedule_list,
+        "origin": origin,
+        "destination": destination,
+        "date": date,
+        "is_filtered": bool(origin or destination or date),
+    }
+    return render(request, "pages/schedules.html", context)
+
+
+def manage_booking(request):
+    return render(request, "pages/manage_booking.html")
+
+
+def about(request):
+    return render(request, "pages/about.html")
+
+def contact(request):
+    return render(request, "pages/contact.html")

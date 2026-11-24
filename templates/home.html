@@ -3,550 +3,187 @@
 
 {% block title %}SWIIFT | Bus Ticket Booking System{% endblock %}
 
+{% block body_class %}bg-white{% endblock %}
+
 {% block content %}
 
-<header class="border-b border-dark-cocoa/20">
-  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-6">
-    <a href="/" class="flex items-center text-dark-cocoa" aria-label="SWIIFT home">
-      <img src="{% static 'images/logo.svg' %}" alt="SWIIFT" width="132" height="40" class="h-9 md:h-10 w-auto" />
-    </a>
-
-    <nav class="flex items-center gap-6 text-sm font-medium text-dark-cocoa" aria-label="Primary">
-      <a href="#routes" class="hidden md:inline hover:underline underline-offset-4">Routes</a>
-      <a href="#schedules" class="hidden md:inline hover:underline underline-offset-4">Schedules</a>
-      <a href="#manage" class="hidden md:inline hover:underline underline-offset-4">Manage Booking</a>
-
-      <a href="/login/" class="hover:underline underline-offset-4">Sign In</a>
-
-      <a
-        href="/register/"
-        class="bg-dark-cocoa text-pool-blue px-4 py-2 text-sm font-medium rounded-md hover:bg-dark-cocoa/90"
-      >
-        Register
-      </a>
-    </nav>
+{# ===================== HERO ===================== #}
+{# On large screens every layer is placed in % of one 1344 x 756 scene, so it matches the reference image at any width. #}
+<section class="relative overflow-hidden bg-[#bde4eb]">
+  <div class="relative z-30 lg:absolute lg:inset-x-0 lg:top-0">
+    {% include "partials/site_header.html" with overlay=True %}
   </div>
-</header>
 
-<main>
-  {# ===================== HERO ===================== #}
-  <section class="max-w-7xl mx-auto px-6 pt-14 pb-12 md:pt-20 md:pb-16">
-    <div class="grid gap-12 lg:grid-cols-12 lg:gap-10 items-start">
-      <div class="lg:col-span-7">
-        <p class="text-xs uppercase tracking-[0.2em] text-dark-cocoa/80 mb-5">
-          BASCODETECH Transportation System / No. 01
-        </p>
+  {# Text and search, right half #}
+  <div class="relative z-20 px-6 pt-10 pb-10 lg:p-0 lg:absolute lg:left-[52.8%] lg:right-[5.2%] lg:top-[26.6%]">
 
-        <h1 class="font-serif font-normal text-5xl md:text-7xl leading-[1.02] tracking-tight text-dark-cocoa mb-6">
-          Book your seat before you get to the park.
-        </h1>
 
-        <p class="text-base md:text-lg text-dark-cocoa/85 max-w-xl mb-10">
-          Search departures by origin, destination and date. See the fare and
-          how many seats are left, then confirm with a booking reference you
-          show at boarding.
-        </p>
+    <h1 class="font-serif font-normal text-[2.6rem] sm:text-6xl lg:text-[4.62vw] leading-[1.06] tracking-[-0.01em] text-dark-cocoa mb-5 lg:mb-[1.7vw] ]">
+      Your seat is ready.<br class="hidden lg:block" />
+      Book bus travel<br class="hidden lg:block" />
+      across regions.
+    </h1>
 
-        {# Search form. Point "action" at the trip search view once it exists. #}
-        <form
-          id="trip-search"
-          method="get"
-          action=""
-          class="bg-white border border-dark-cocoa rounded-lg p-3 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]"
-        >
-          <label class="flex items-center gap-2 border border-dark-cocoa/40 rounded-md px-3 py-2.5 focus-within:border-dark-cocoa">
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-            <span class="sr-only">From</span>
-            <input name="origin" list="swiift-cities" placeholder="From" autocomplete="off" required class="w-full bg-transparent text-sm outline-none placeholder:text-dark-cocoa/60" />
-          </label>
+    <p class="text-base lg:text-[max(14px,1.15vw)] text-dark-cocoa/85 mb-8 lg:mb-[2.6vw]">
+      Real-time schedules, straightforward seat booking, reliable journeys.
+    </p>
 
-          <label class="flex items-center gap-2 border border-dark-cocoa/40 rounded-md px-3 py-2.5 focus-within:border-dark-cocoa">
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
-            <span class="sr-only">To</span>
-            <input name="destination" list="swiift-cities" placeholder="To" autocomplete="off" required class="w-full bg-transparent text-sm outline-none placeholder:text-dark-cocoa/60" />
-          </label>
+    <form method="get" action="{% url 'schedules' %}" class="bg-white border border-dark-cocoa rounded-xl p-3 lg:p-[1.2vw] grid gap-3 lg:gap-[0.8vw] sm:grid-cols-[1fr_1fr_1fr_auto]">
+      <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <span class="sr-only">From</span>
+        <input name="origin" placeholder="From" autocomplete="off" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+      </label>
 
-          <label class="flex items-center gap-2 border border-dark-cocoa/40 rounded-md px-3 py-2.5 focus-within:border-dark-cocoa">
-            <span class="sr-only">Travel date</span>
-            <input name="date" type="date" required class="w-full bg-transparent text-sm outline-none" />
-          </label>
+      <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
+        <span class="sr-only">To</span>
+        <input name="destination" placeholder="To" autocomplete="off" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+      </label>
 
-          <button
-            type="submit"
-            class="inline-flex items-center justify-center gap-2 bg-solar-yellow text-dark-cocoa font-semibold text-sm px-5 py-2.5 rounded-md border border-dark-cocoa hover:brightness-95"
-          >
-            Search available buses
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </button>
+      <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
+        <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <span class="sr-only">Date</span>
+        {# Shows "Date" until focused, then the browser date picker #}
+        <input name="date" type="text" placeholder="Date" onfocus="this.type='date'" onblur="if(!this.value){this.type='text'}" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+      </label>
 
-          <datalist id="swiift-cities">
-            <option value="Lagos"></option>
-            <option value="Abuja"></option>
-            <option value="Ibadan"></option>
-            <option value="Kaduna"></option>
-            <option value="Port Harcourt"></option>
-          </datalist>
-        </form>
-
-        <ol class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 text-sm text-dark-cocoa">
-          <li class="flex items-center gap-2">
-            <span class="grid place-items-center size-7 rounded-full border border-dark-cocoa/40 text-xs">01</span>
-            Search routes
-          </li>
-          <li aria-hidden="true" class="hidden sm:block w-10 h-px bg-dark-cocoa/30"></li>
-          <li class="flex items-center gap-2">
-            <span class="grid place-items-center size-7 rounded-full border border-dark-cocoa/40 text-xs">02</span>
-            Choose your seats
-          </li>
-          <li aria-hidden="true" class="hidden sm:block w-10 h-px bg-dark-cocoa/30"></li>
-          <li class="flex items-center gap-2">
-            <span class="grid place-items-center size-7 rounded-full border border-dark-cocoa/40 text-xs">03</span>
-            Get your ticket reference
-          </li>
-        </ol>
-      </div>
-
-      {# Hero photo with the popular routes board #}
-      <aside id="routes" class="lg:col-span-5 relative scroll-mt-8" aria-labelledby="routes-title">
-        <figure class="media relative aspect-[4/5] sm:aspect-[16/11] lg:aspect-[10/11] overflow-hidden rounded-lg border border-dark-cocoa bg-[#9fd6e0]">
-          <img
-            src="{% static 'images/hero-road.jpg' %}"
-            alt="Palm-lined road under a clear blue sky"
-            class="absolute inset-0 size-full object-cover object-[center_62%]"
-            fetchpriority="high"
-            onerror="this.hidden=true"
-          />
-        </figure>
-
-        <div
-          class="absolute -top-8 -right-2 md:-right-6 z-10 grid place-items-center size-24 rounded-full bg-solar-yellow text-dark-cocoa text-center text-xs font-semibold leading-tight rotate-6 border border-dark-cocoa"
-          aria-hidden="true"
-        >
-          Book in<br />3 simple<br />steps
-        </div>
-
-        <div class="relative -mt-24 mx-4 sm:mx-8 lg:mx-0 lg:-ml-12 lg:mr-10 bg-dark-cocoa text-pool-blue rounded-lg p-6">
-          <div class="border-b border-pool-blue/25 pb-3 mb-1">
-            <h2 id="routes-title" class="font-serif text-2xl text-white">Popular routes</h2>
-            <p class="mt-1 text-[11px] uppercase tracking-[0.2em] text-pool-blue/70">Tap a route to search</p>
-          </div>
-
-          <ul class="divide-y divide-pool-blue/15">
-            <li>
-              <button type="button" data-route-origin="Lagos" data-route-destination="Abuja" class="group w-full flex items-center gap-4 py-3 text-left">
-                <span class="font-serif text-xl text-white">Lagos</span>
-                <span class="flex-1 h-px bg-pool-blue/30 group-hover:bg-solar-yellow"></span>
-                <span class="font-serif text-xl text-white">Abuja</span>
-              </button>
-            </li>
-            <li>
-              <button type="button" data-route-origin="Lagos" data-route-destination="Ibadan" class="group w-full flex items-center gap-4 py-3 text-left">
-                <span class="font-serif text-xl text-white">Lagos</span>
-                <span class="flex-1 h-px bg-pool-blue/30 group-hover:bg-solar-yellow"></span>
-                <span class="font-serif text-xl text-white">Ibadan</span>
-              </button>
-            </li>
-            <li>
-              <button type="button" data-route-origin="Abuja" data-route-destination="Kaduna" class="group w-full flex items-center gap-4 py-3 text-left">
-                <span class="font-serif text-xl text-white">Abuja</span>
-                <span class="flex-1 h-px bg-pool-blue/30 group-hover:bg-solar-yellow"></span>
-                <span class="font-serif text-xl text-white">Kaduna</span>
-              </button>
-            </li>
-            <li>
-              <button type="button" data-route-origin="Port Harcourt" data-route-destination="Lagos" class="group w-full flex items-center gap-4 py-3 text-left">
-                <span class="font-serif text-xl text-white">Port Harcourt</span>
-                <span class="flex-1 h-px bg-pool-blue/30 group-hover:bg-solar-yellow"></span>
-                <span class="font-serif text-xl text-white">Lagos</span>
-              </button>
-            </li>
-          </ul>
-        </div>
-      </aside>
-    </div>
-  </section>
-
-  {# ===================== SCROLL JOURNEY (GSAP + ScrollTrigger) ===================== #}
-  <section id="journey" data-journey class="journey overflow-x-clip" aria-labelledby="journey-title">
-    <div data-journey-stage class="md:min-h-svh flex flex-col justify-center py-14 md:py-10">
-      <div class="max-w-7xl mx-auto w-full px-6 grid gap-6 md:grid-cols-12 md:items-end mb-8 md:mb-10">
-        <div class="md:col-span-8">
-          <p class="text-xs uppercase tracking-[0.2em] text-dark-cocoa/80 mb-4">The trip / No. 02</p>
-          <h2 id="journey-title" class="font-serif font-normal text-4xl md:text-6xl leading-[1.05] tracking-tight">
-            Wait at the stop, not in a queue.
-          </h2>
-          <p class="mt-4 max-w-xl text-dark-cocoa/85">
-            Your booking reference holds your seats on a scheduled departure.
-            When the bus pulls in, show the reference and board.
-          </p>
-        </div>
-
-        {# Stop status board. Text swaps when the bus arrives. #}
-        <div class="md:col-span-4 md:justify-self-end">
-          <div class="inline-flex items-center gap-3 border border-dark-cocoa rounded-md bg-white px-4 py-3" role="status" aria-live="polite">
-            <span class="journey-dot size-2.5 rounded-full border-2 border-dark-cocoa" aria-hidden="true"></span>
-            <span class="text-[11px] uppercase tracking-[0.2em] text-dark-cocoa/70">Stop status</span>
-            <span class="text-sm font-semibold">
-              <span class="journey-when-approaching">Bus approaching</span>
-              <span class="journey-when-arrived">Arrived, now boarding</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {# Track: full-bleed road with a contained stage on top #}
-      <div class="relative">
-        <div class="journey-road absolute inset-x-0 bottom-0 h-[30%]" aria-hidden="true"></div>
-
-        <div class="max-w-7xl mx-auto px-6">
-          <div data-journey-track class="relative aspect-[16/10] sm:aspect-[16/8] md:aspect-[3/1]">
-
-            {# Waiting passengers, middle/left-center #}
-            <div
-              data-journey-stop
-              class="absolute bottom-[9%] left-[2%] w-[30%] sm:left-[5%] sm:w-[23%] md:left-[12%] md:w-[18%]"
-            >
-              <div class="media aspect-[282/244]">
-                <img
-                  src="{% static 'images/passengers.png' %}"
-                  alt="Passengers with luggage waiting for the bus"
-                  class="media-img"
-                  loading="lazy"
-                  onerror="this.hidden=true"
-                />
-                <div class="media-fallback grid place-items-center rounded-md border border-dashed border-dark-cocoa/40 text-[10px] uppercase tracking-[0.2em] text-dark-cocoa/60">
-                  passengers.png
-                </div>
-              </div>
-            </div>
-
-            {# The bus, starting on the right edge of the track #}
-            <div
-              data-journey-bus
-              class="absolute bottom-[9%] right-0 w-[60%] sm:w-[46%] md:w-[38%] will-change-transform"
-            >
-              {# Head sign above the bus front. GSAP swaps "En route" for "Now boarding". #}
-              <div class="absolute -top-2 left-[6%] -translate-y-full grid justify-items-start text-[11px] md:text-xs font-semibold uppercase tracking-[0.15em]">
-                <span data-journey-enroute class="col-start-1 row-start-1 bg-white border border-dark-cocoa rounded-md px-2.5 py-1">En route</span>
-                <span data-journey-arrival class="col-start-1 row-start-1 bg-solar-yellow border border-dark-cocoa rounded-md px-2.5 py-1 opacity-0">Now boarding</span>
-              </div>
-
-              <div class="media aspect-[1014/662]">
-                {# bus.png faces left. If you swap in one that faces right, add "-scale-x-100" to this img. #}
-                <img
-                  src="{% static 'images/bus.png' %}"
-                  alt="SWIIFT intercity bus"
-                  class="media-img"
-                  loading="lazy"
-                  onerror="this.hidden=true"
-                />
-                <div class="media-fallback grid place-items-center rounded-md border border-dashed border-dark-cocoa/40 text-[10px] uppercase tracking-[0.2em] text-dark-cocoa/60">
-                  bus.png
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {# Booking steps progress, driven by the same timeline #}
-      <div class="max-w-7xl mx-auto w-full px-6 mt-8 md:mt-10">
-        <div class="relative h-px bg-dark-cocoa/20 mb-6" aria-hidden="true">
-          <div data-journey-progress class="absolute inset-0 bg-dark-cocoa origin-left"></div>
-        </div>
-        <ol class="grid gap-4 sm:grid-cols-3 text-sm">
-          <li data-journey-step class="journey-step flex gap-3">
-            <span class="journey-step-num grid place-items-center size-8 shrink-0 rounded-full border border-dark-cocoa text-xs font-semibold">01</span>
-            <span><strong class="block font-semibold">Search routes</strong><span class="text-dark-cocoa/75">Origin, destination and travel date.</span></span>
-          </li>
-          <li data-journey-step class="journey-step flex gap-3">
-            <span class="journey-step-num grid place-items-center size-8 shrink-0 rounded-full border border-dark-cocoa text-xs font-semibold">02</span>
-            <span><strong class="block font-semibold">Choose your seats</strong><span class="text-dark-cocoa/75">See seats left and the fare before you confirm.</span></span>
-          </li>
-          <li data-journey-step class="journey-step flex gap-3">
-            <span class="journey-step-num grid place-items-center size-8 shrink-0 rounded-full border border-dark-cocoa text-xs font-semibold">03</span>
-            <span><strong class="block font-semibold">Board with your reference</strong><span class="text-dark-cocoa/75">Every booking gets a unique ticket reference.</span></span>
-          </li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  {# ===================== SCHEDULES ===================== #}
-  <section id="schedules" class="bg-white border-y border-dark-cocoa/15 scroll-mt-0">
-    <div class="max-w-7xl mx-auto px-6 py-20 grid gap-10 lg:grid-cols-12">
-      <div class="lg:col-span-5">
-        <p class="text-xs uppercase tracking-[0.2em] text-dark-cocoa/80 mb-4">Schedules / No. 03</p>
-        <h2 class="font-serif font-normal text-4xl md:text-5xl leading-[1.05] tracking-tight mb-4">
-          What every departure listing shows.
-        </h2>
-        <p class="text-dark-cocoa/80 max-w-md">
-          Departures are published by BASCODETECH staff. Search your route and
-          date to see what is running.
-        </p>
-      </div>
-
-      <dl class="lg:col-span-7 grid sm:grid-cols-2 border-t border-l border-dark-cocoa/20">
-        <div class="border-r border-b border-dark-cocoa/20 p-6">
-          <dt class="font-serif text-2xl mb-2">Departure time</dt>
-          <dd class="text-sm text-dark-cocoa/80">The date and time the bus leaves the park.</dd>
-        </div>
-        <div class="border-r border-b border-dark-cocoa/20 p-6">
-          <dt class="font-serif text-2xl mb-2">Bus and type</dt>
-          <dd class="text-sm text-dark-cocoa/80">Standard, Luxury or Sleeper, with the bus name or plate.</dd>
-        </div>
-        <div class="border-r border-b border-dark-cocoa/20 p-6">
-          <dt class="font-serif text-2xl mb-2">Seats left</dt>
-          <dd class="text-sm text-dark-cocoa/80">Counted from confirmed bookings, so a full bus cannot be overbooked.</dd>
-        </div>
-        <div class="border-r border-b border-dark-cocoa/20 p-6 bg-solar-yellow">
-          <dt class="font-serif text-2xl mb-2">Fare</dt>
-          <dd class="text-sm text-dark-cocoa/85">Set per departure. Your total is shown before you confirm.</dd>
-        </div>
-      </dl>
-    </div>
-  </section>
-
-  {# ===================== MANAGE BOOKING ===================== #}
-  <section id="manage" class="max-w-7xl mx-auto px-6 py-20 grid gap-10 lg:grid-cols-12 items-end">
-    <div class="lg:col-span-7">
-      <p class="text-xs uppercase tracking-[0.2em] text-dark-cocoa/80 mb-4">Manage booking / No. 04</p>
-      <h2 class="font-serif font-normal text-4xl md:text-5xl leading-[1.05] tracking-tight mb-4">
-        Plans changed? Cancel before the cut-off.
-      </h2>
-      <p class="text-dark-cocoa/85 max-w-xl">
-        Sign in to see upcoming and past trips, open any ticket, and cancel
-        eligible bookings before the cut-off time. Cancelled seats go back on
-        sale for other passengers.
-      </p>
-      <ul class="mt-6 flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.15em]">
-        <li class="border border-dark-cocoa rounded-md px-2.5 py-1 bg-white">Confirmed</li>
-        <li class="border border-dark-cocoa rounded-md px-2.5 py-1">Cancelled</li>
-        <li class="border border-dark-cocoa rounded-md px-2.5 py-1 bg-dark-cocoa text-pool-blue">Completed</li>
-      </ul>
-    </div>
-
-    <div class="lg:col-span-5 flex flex-wrap gap-3 lg:justify-end">
-      <a href="/login/" class="inline-flex items-center gap-2 bg-dark-cocoa text-pool-blue font-semibold text-sm px-5 py-3 rounded-md hover:bg-dark-cocoa/90">
-        Sign in to my tickets
+      <button type="submit" class="inline-flex items-center justify-center gap-2 bg-solar-yellow text-dark-cocoa text-sm lg:text-[max(12px,1.1vw)] px-5 lg:px-[1.1vw] h-11 lg:h-[3vw] lg:min-h-9 rounded-lg hover:brightness-95 whitespace-nowrap">
+        Search available buses
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
-      <a href="/register/" class="inline-flex items-center border border-dark-cocoa text-dark-cocoa font-medium text-sm px-5 py-3 rounded-md hover:bg-white">
-        Create an account
-      </a>
-    </div>
-  </section>
-</main>
-
-<footer class="border-t border-dark-cocoa/20">
-  <div class="max-w-7xl mx-auto px-6 py-8 flex flex-col sm:flex-row gap-4 sm:items-center justify-between text-sm">
-    <a href="/" class="flex items-center gap-2" aria-label="SWIIFT home">
-      <img src="{% static 'images/logo.svg' %}" alt="SWIIFT" width="92" height="28" class="h-7 w-auto" />
-      <span class="text-dark-cocoa/70">by BASCODETECH</span>
-    </a>
-    <p class="text-dark-cocoa/70">&copy; {% now "Y" %} BASCODETECH Transportation System</p>
+      </button>
+    </form>
   </div>
-</footer>
 
-{% endblock %}
+  <div class="relative overflow-hidden">
+    <div
+      class="relative w-[190%] sm:w-[130%] lg:w-full aspect-[1344/756] bg-cover bg-center"
+      style="background-image: url('{% static 'images/hero-bg.jpg' %}');"
+    >
+      <img
+        src="{% static 'images/bus.png' %}"
+        alt="SWIIFT coach with its doors open"
+        width="864"
+        height="472"
+        class="absolute left-[6.12%] top-[34.26%] w-[41.79%] h-auto"
+        fetchpriority="high"
+      />
+      <img
+        src="{% static 'images/passengers.png' %}"
+        alt="Passengers with luggage walking to board"
+        width="315"
+        height="182"
+        class="absolute left-[8.59%] top-[60.25%] w-[17.58%] h-auto"
+      />
+      <img
+        src="{% static 'images/badge-3-steps.png' %}"
+        alt="Book in 3 simple steps"
+        width="336"
+        height="336"
+        class="absolute left-[37.13%] top-[24.74%] w-[7.81%] h-auto"
+      />
+    </div>
+  </div>
 
-{% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
-<script>
-  (function () {
-    "use strict";
+  {# Three steps #}
+  <ol class="relative z-20 bg-white lg:bg-transparent py-6 lg:py-0 lg:absolute lg:inset-x-0 lg:top-[91.2%] flex flex-wrap items-center justify-center gap-x-4 lg:gap-x-[1.25vw] gap-y-3 px-6 text-sm lg:text-[max(12px,1.1vw)] text-dark-cocoa">
+    <li class="flex items-center gap-2 lg:gap-[0.6vw]">
+      <span class="grid place-items-center size-7 lg:size-[1.95vw] rounded-full bg-[#bde4eb] border border-[#9fd3dc] text-xs lg:text-[max(11px,0.95vw)]">01</span>
+      Search routes
+    </li>
+    <li aria-hidden="true" class="hidden sm:block w-10 lg:w-[3.1vw] h-[1.5px] bg-[#9fd3dc]"></li>
+    <li class="flex items-center gap-2 lg:gap-[0.6vw]">
+      <span class="grid place-items-center size-7 lg:size-[1.95vw] rounded-full bg-[#bde4eb] border border-[#9fd3dc] text-xs lg:text-[max(11px,0.95vw)]">02</span>
+      Choose your seat
+    </li>
+    <li aria-hidden="true" class="hidden sm:block w-10 lg:w-[3.1vw] h-[1.5px] bg-[#9fd3dc]"></li>
+    <li class="flex items-center gap-2 lg:gap-[0.6vw]">
+      <span class="grid place-items-center size-7 lg:size-[1.95vw] rounded-full bg-[#bde4eb] border border-[#9fd3dc] text-xs lg:text-[max(11px,0.95vw)]">03</span>
+      Download ticket
+    </li>
+  </ol>
+</section>
 
-    /* ---------- Route board fills the search form ---------- */
-    var form = document.getElementById("trip-search");
-    if (form) {
-      var dateInput = form.querySelector('input[name="date"]');
-      if (dateInput) {
-        var now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-        dateInput.min = now.toISOString().slice(0, 10);
-      }
-      document.querySelectorAll("[data-route-origin]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          form.querySelector('input[name="origin"]').value = btn.dataset.routeOrigin;
-          form.querySelector('input[name="destination"]').value = btn.dataset.routeDestination;
-          if (dateInput) dateInput.focus();
-        });
-      });
-    }
+{# ===================== POPULAR ROUTES (live from the Route table) ===================== #}
+<section class="bg-white">
+  <div class="max-w-7xl mx-auto px-6 py-20">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10">
+      <div>
+        <p class="text-xs uppercase tracking-[0.15em] text-dark-cocoa/70 mb-3">Routes</p>
+        <h2 class="font-serif font-normal text-4xl md:text-5xl text-dark-cocoa">Where SWIIFT runs</h2>
+      </div>
+      <a href="{% url 'routes' %}" class="text-sm font-medium underline underline-offset-4 hover:no-underline">See all routes</a>
+    </div>
 
-    /* ---------- Scroll journey ---------- */
-    var section = document.querySelector("[data-journey]");
-    if (!section) return;
+    {% if popular_routes %}
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for route in popular_routes %}
+      <li>
+        <a href="{% url 'schedules' %}?origin={{ route.origin|urlencode }}&amp;destination={{ route.destination|urlencode }}" class="group block border border-dark-cocoa/20 rounded-xl p-6 hover:border-dark-cocoa">
+          <div class="flex items-center gap-3 font-serif text-2xl text-dark-cocoa">
+            <span>{{ route.origin }}</span>
+            <span class="flex-1 h-px bg-dark-cocoa/25 group-hover:bg-solar-yellow"></span>
+            <span>{{ route.destination }}</span>
+          </div>
+          <p class="mt-3 text-sm text-dark-cocoa/70">{{ route.duration_estimate|default:"Duration to be confirmed" }}</p>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="border border-dashed border-dark-cocoa/30 rounded-xl p-8 text-center text-dark-cocoa/70">
+      No routes yet. They appear here as soon as BASCODETECH adds them.
+    </p>
+    {% endif %}
+  </div>
+</section>
 
-    var stage = section.querySelector("[data-journey-stage]");
-    var track = section.querySelector("[data-journey-track]");
-    var bus = section.querySelector("[data-journey-bus]");
-    var stop = section.querySelector("[data-journey-stop]");
-    var enRoute = section.querySelector("[data-journey-enroute]");
-    var arrival = section.querySelector("[data-journey-arrival]");
-    var progress = section.querySelector("[data-journey-progress]");
-    var steps = Array.prototype.slice.call(section.querySelectorAll("[data-journey-step]"));
+{# ===================== NEXT DEPARTURES (live from the Schedule table) ===================== #}
+<section class="bg-white border-t border-dark-cocoa/10">
+  <div class="max-w-7xl mx-auto px-6 py-20">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10">
+      <div>
+        <p class="text-xs uppercase tracking-[0.15em] text-dark-cocoa/70 mb-3">Schedules</p>
+        <h2 class="font-serif font-normal text-4xl md:text-5xl text-dark-cocoa">Next departures</h2>
+      </div>
+      <a href="{% url 'schedules' %}" class="text-sm font-medium underline underline-offset-4 hover:no-underline">See all schedules</a>
+    </div>
 
-    var ARRIVE_AT = 1; // timeline time at which the bus has stopped
+    {% if next_departures %}
+    <div class="border border-dark-cocoa/20 rounded-xl overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase tracking-wide text-dark-cocoa/70 border-b border-dark-cocoa/20">
+          <tr>
+            <th class="px-5 py-3 font-medium">Route</th>
+            <th class="px-5 py-3 font-medium">Date</th>
+            <th class="px-5 py-3 font-medium">Time</th>
+            <th class="px-5 py-3 font-medium">Bus</th>
+            <th class="px-5 py-3 font-medium">Seats left</th>
+            <th class="px-5 py-3 font-medium">Fare</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in next_departures %}
+          <tr class="border-b border-dark-cocoa/10 last:border-0">
+            <td class="px-5 py-4 font-medium">{{ s.route }}</td>
+            <td class="px-5 py-4">{{ s.departure_date|date:"D j M Y" }}</td>
+            <td class="px-5 py-4">{{ s.departure_time|time:"H:i" }}</td>
+            <td class="px-5 py-4">{{ s.bus.get_bus_type_display }}</td>
+            <td class="px-5 py-4">{{ s.seats_left }}</td>
+            <td class="px-5 py-4">&#8358;{{ s.fare|floatformat:"0g" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="border border-dashed border-dark-cocoa/30 rounded-xl p-8 text-center text-dark-cocoa/70">
+      No upcoming departures yet. Check back once schedules are published.
+    </p>
+    {% endif %}
+  </div>
+</section>
 
-    // Gap kept between the bus front and the passengers so they never overlap.
-    function gap() {
-      return Math.max(12, track.clientWidth * 0.025);
-    }
+{% include "partials/site_footer.html" %}
 
-    // offsetLeft / offsetWidth ignore transforms, so this stays correct
-    // even while GSAP has the bus mid-journey when ScrollTrigger refreshes.
-    function arrivalX() {
-      var stopRight = stop.offsetLeft + stop.offsetWidth;
-      return -Math.max(0, bus.offsetLeft - stopRight - gap());
-    }
-
-    var arrivedState = null;
-    function setArrived(state) {
-      if (state === arrivedState) return;
-      arrivedState = state;
-      section.classList.toggle("is-arrived", state);
-    }
-
-    var activeStep = -1;
-    function setStep(index) {
-      if (index === activeStep) return;
-      activeStep = index;
-      steps.forEach(function (el, i) {
-        el.classList.toggle("is-active", i <= index);
-        if (i === index) el.setAttribute("aria-current", "step");
-        else el.removeAttribute("aria-current");
-      });
-    }
-
-    function stepForTime(t) {
-      if (t >= ARRIVE_AT - 0.001) return 2;
-      if (t >= 0.45) return 1;
-      return 0;
-    }
-
-    function placeAtStop() {
-      bus.style.transform = "translate3d(" + arrivalX() + "px, 0, 0)";
-      if (arrival) arrival.style.opacity = "1";
-      if (enRoute) enRoute.style.opacity = "0";
-      if (progress) progress.style.transform = "scaleX(1)";
-      setArrived(true);
-      setStep(2);
-    }
-
-    // Without GSAP (CDN blocked), show the arrived state as a static layout.
-    if (typeof window.gsap === "undefined" || typeof window.ScrollTrigger === "undefined") {
-      placeAtStop();
-      window.addEventListener("resize", placeAtStop);
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    var currentTl = null;
-
-    function syncState() {
-      if (!currentTl) return;
-      var t = currentTl.time();
-      setArrived(t >= ARRIVE_AT - 0.001);
-      setStep(stepForTime(t));
-    }
-
-    // A refresh (resize, font load) can restore the timeline position without
-    // firing onUpdate, so re-read it once the refresh has finished.
-    ScrollTrigger.addEventListener("refresh", syncState);
-
-    function buildTimeline(startX, scrollTrigger) {
-      setArrived(false);
-      setStep(0);
-
-      var tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: scrollTrigger,
-        onUpdate: syncState
-      });
-      currentTl = tl;
-
-      tl.fromTo(bus, { x: startX }, { x: arrivalX, duration: ARRIVE_AT }, 0)
-        .fromTo(progress, { scaleX: 0 }, { scaleX: 1, duration: ARRIVE_AT }, 0)
-        .to(enRoute, { opacity: 0, duration: 0.12 }, ARRIVE_AT)
-        .fromTo(arrival, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.12 }, ARRIVE_AT)
-        // Short hold so the arrived state is readable before the pin releases.
-        .to({}, { duration: 0.2 });
-
-      return tl;
-    }
-
-    var mm = gsap.matchMedia();
-
-    // Desktop: pinned, scrubbed sequence.
-    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", function () {
-      buildTimeline(0, {
-        trigger: stage,
-        start: "top top",
-        end: function () {
-          return "+=" + Math.round(window.innerHeight * 1.3);
-        },
-        pin: true,
-        scrub: 1,
-        anticipatePin: 1,
-        invalidateOnRefresh: true
-      });
-      return function () {
-        currentTl = null;
-        arrivedState = null;
-        activeStep = -1;
-      };
-    });
-
-    // Mobile: no pin, short glide while the track passes through the viewport.
-    // The bus starts partly past the right edge so it has room to travel.
-    mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", function () {
-      buildTimeline(
-        function () {
-          return Math.round(bus.offsetWidth * 0.6);
-        },
-        {
-          trigger: track,
-          start: "top 85%",
-          end: "bottom 45%",
-          scrub: 0.6,
-          invalidateOnRefresh: true
-        }
-      );
-      return function () {
-        currentTl = null;
-        arrivedState = null;
-        activeStep = -1;
-      };
-    });
-
-    // Reduced motion: no scroll motion, bus parked beside the passengers.
-    mm.add("(prefers-reduced-motion: reduce)", function () {
-      function place() {
-        gsap.set(bus, { x: arrivalX() });
-        gsap.set(progress, { scaleX: 1 });
-        gsap.set(enRoute, { opacity: 0 });
-        gsap.set(arrival, { opacity: 1, scale: 1 });
-        setArrived(true);
-        setStep(2);
-      }
-      place();
-      window.addEventListener("resize", place);
-      return function () {
-        window.removeEventListener("resize", place);
-        arrivedState = null;
-        activeStep = -1;
-      };
-    });
-
-    // Web fonts change heading heights, which moves the pin start.
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () {
-        ScrollTrigger.refresh();
-      });
-    }
-  })();
-</script>
 {% endblock %}
