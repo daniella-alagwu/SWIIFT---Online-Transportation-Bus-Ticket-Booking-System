@@ -1,0 +1,163 @@
+{% extends "transport/base_admin.html" %}
+
+{% block title %}Buses | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">Transport management</p>
+    <h1 class="font-serif text-3xl font-semibold text-dark-cocoa sm:text-4xl">Buses</h1>
+  </div>
+  <a href="{% url 'transport:bus_create' %}" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-center text-sm font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95">
+    Add bus
+  </a>
+</div>
+
+<form id="bus-filter" method="get" class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-dark-cocoa bg-white p-4 md:grid-cols-4">
+  <div class="md:col-span-2">
+    <label for="q" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Search</label>
+    <input id="q" name="q" type="text" value="{{ query }}" autocomplete="off" placeholder="Name or plate number" class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
+    <p class="mt-1 text-xs text-dark-cocoa/70">Type to search. Press Enter for an exact match.</p>
+  </div>
+  <div>
+    <label for="status" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Status</label>
+    <select id="status" name="status" class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow">
+      <option value="">All</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+    </select>
+  </div>
+  <div>
+    <label for="type" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Bus type</label>
+    <select id="type" name="type" class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow">
+      <option value="">All</option>
+      {% for value, label in bus_types %}
+      <option value="{{ value }}" {% if bus_type == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
+
+<div class="rounded-xl border border-dark-cocoa bg-white lg:overflow-x-auto">
+  <table class="block w-full text-left text-sm lg:table">
+    <thead class="hidden border-b border-dark-cocoa text-xs uppercase tracking-wide lg:table-header-group">
+      <tr>
+        <th class="px-4 py-3">Name or plate</th>
+        <th class="px-4 py-3">Type</th>
+        <th class="px-4 py-3">Seats</th>
+        <th class="px-4 py-3">Schedules</th>
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="block lg:table-row-group">
+      {% for bus in buses %}
+      <tr class="bus-row block border-b border-dark-cocoa/20 p-4 lg:table-row lg:p-0" data-name="{{ bus.name_or_plate|lower }}" data-type="{{ bus.bus_type }}" data-status="{% if bus.is_active %}active{% else %}inactive{% endif %}">
+        <td class="flex items-center justify-between gap-4 py-1 font-medium lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Name or plate</span>
+          <span>{{ bus.name_or_plate }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Type</span>
+          <span>{{ bus.get_bus_type_display }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Seats</span>
+          <span>{{ bus.total_seats }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Schedules</span>
+          <span>{{ bus.schedule_count }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Status</span>
+          {% if bus.is_active %}
+          <span class="rounded-full border border-dark-cocoa bg-solar-yellow px-3 py-0.5 text-xs font-semibold text-dark-cocoa">Active</span>
+          {% else %}
+          <span class="rounded-full border border-red-700 bg-red-600 px-3 py-0.5 text-xs font-semibold text-white">Inactive</span>
+          {% endif %}
+        </td>
+        <td class="flex items-center justify-between gap-4 pt-3 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Actions</span>
+          <div class="flex items-center gap-3">
+            <a href="{% url 'transport:bus_edit' bus.pk %}" class="rounded-lg border border-dark-cocoa px-4 py-2 text-xs font-semibold transition hover:bg-solar-yellow">Edit</a>
+            <form method="post" action="{% url 'transport:bus_toggle' bus.pk %}">
+              {% csrf_token %}
+              {% if bus.is_active %}
+              <button type="submit" class="rounded-lg border border-red-700 bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700">Deactivate</button>
+              {% else %}
+              <button type="submit" class="rounded-lg border border-green-700 bg-green-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-green-700">Activate</button>
+              {% endif %}
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      <tr id="empty-row" class="block lg:table-row" {% if buses %}style="display: none;"{% endif %}>
+        <td colspan="6" class="block px-4 py-8 text-center text-dark-cocoa/80 lg:table-cell">No buses found.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById("q");
+  var statusSelect = document.getElementById("status");
+  var typeSelect = document.getElementById("type");
+  var form = document.getElementById("bus-filter");
+  var emptyRow = document.getElementById("empty-row");
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".bus-row"));
+  var exactMode = false;
+  var noticeTimer = null;
+
+  function apply(delay) {
+    var term = input.value.trim().toLowerCase();
+    var status = statusSelect.value;
+    var type = typeSelect.value;
+    var visible = 0;
+
+    rows.forEach(function (row) {
+      var name = row.dataset.name;
+      var textMatch = true;
+      if (term) {
+        textMatch = exactMode ? name === term : name.indexOf(term) !== -1;
+      }
+      var statusMatch = !status || row.dataset.status === status;
+      var typeMatch = !type || row.dataset.type === type;
+      var show = textMatch && statusMatch && typeMatch;
+      row.style.display = show ? "" : "none";
+      if (show) { visible += 1; }
+    });
+
+    emptyRow.style.display = visible === 0 ? "" : "none";
+
+    clearTimeout(noticeTimer);
+    if (visible === 0 && (term || status || type) && window.showToast) {
+      var label = input.value.trim().slice(0, 30);
+      var text = label ? 'No buses found for "' + label + '"' : "No buses found";
+      noticeTimer = setTimeout(function () { showToast(text, "error", "search"); }, delay);
+    }
+  }
+
+  input.addEventListener("input", function () {
+    exactMode = false;
+    apply(400);
+  });
+
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      exactMode = true;
+      apply(0);
+    }
+  });
+
+  statusSelect.addEventListener("change", function () { apply(0); });
+  typeSelect.addEventListener("change", function () { apply(0); });
+  form.addEventListener("submit", function (event) { event.preventDefault(); });
+
+  apply(0);
+})();
+</script>
+{% endblock %}
