@@ -1,0 +1,169 @@
+{% extends "transport/base_admin.html" %}
+
+{% block title %}Schedules | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">Transport management</p>
+    <h1 class="font-serif text-3xl font-semibold text-dark-cocoa sm:text-4xl">Schedules</h1>
+  </div>
+  <a href="{% url 'transport:schedule_create' %}" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-center text-sm font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95">
+    Add schedule
+  </a>
+</div>
+
+<form id="schedule-filter" method="get" class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-dark-cocoa bg-white p-4 md:grid-cols-4">
+  <div>
+    <label for="date" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Date</label>
+    <input id="date" type="date" class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
+  </div>
+  <div>
+    <label for="route" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Route</label>
+    <select id="route" class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow">
+      <option value="">All</option>
+      {% for route in routes %}
+      <option value="{{ route.pk }}">{{ route }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="state" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Status</label>
+    <select id="state" class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow">
+      <option value="">All</option>
+      <option value="scheduled">Scheduled</option>
+      <option value="departed">Departed</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+  </div>
+  <div class="flex items-end">
+    <button type="button" id="clear-filters" class="w-full rounded-lg border border-dark-cocoa px-4 py-2 text-sm font-semibold transition hover:bg-solar-yellow">Clear filters</button>
+  </div>
+</form>
+
+<div class="rounded-xl border border-dark-cocoa bg-white lg:overflow-x-auto">
+  <table class="block w-full text-left text-sm lg:table">
+    <thead class="hidden border-b border-dark-cocoa text-xs uppercase tracking-wide lg:table-header-group">
+      <tr>
+        <th class="px-4 py-3">Route</th>
+        <th class="px-4 py-3">Bus</th>
+        <th class="px-4 py-3">Departure</th>
+        <th class="px-4 py-3">Fare</th>
+        <th class="px-4 py-3">Seats left</th>
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="block lg:table-row-group">
+      {% for schedule in schedules %}
+      <tr class="schedule-row block border-b border-dark-cocoa/20 p-4 lg:table-row lg:p-0" data-date="{{ schedule.departure_date|date:'Y-m-d' }}" data-route="{{ schedule.route_id }}" data-status="{% if schedule.status == 'CANCELLED' %}cancelled{% elif schedule.has_departed %}departed{% else %}scheduled{% endif %}">
+        <td class="flex items-center justify-between gap-4 py-1 font-medium lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Route</span>
+          <span>{{ schedule.route }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Bus</span>
+          <span>{{ schedule.bus.name_or_plate }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Departure</span>
+          <span>{{ schedule.departure_date|date:"D, d M Y" }} at {{ schedule.departure_time|time:"H:i" }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Fare</span>
+          <span>₦{{ schedule.fare|floatformat:"2g" }}</span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Seats left</span>
+          <span>
+            {% with left=schedule.seats_left %}
+            {{ left }} / {{ schedule.bus.total_seats }}
+            {% if left == 0 %}<span class="ml-1 rounded-full border border-red-700 bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">Full</span>{% endif %}
+            {% endwith %}
+          </span>
+        </td>
+        <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Status</span>
+          {% if schedule.status == "CANCELLED" %}
+          <span class="rounded-full border border-red-700 bg-red-600 px-3 py-0.5 text-xs font-semibold text-white">Cancelled</span>
+          {% elif schedule.has_departed %}
+          <span class="rounded-full border border-dark-cocoa px-3 py-0.5 text-xs font-semibold text-dark-cocoa">Departed</span>
+          {% else %}
+          <span class="rounded-full border border-dark-cocoa bg-solar-yellow px-3 py-0.5 text-xs font-semibold text-dark-cocoa">Scheduled</span>
+          {% endif %}
+        </td>
+        <td class="flex items-center justify-between gap-4 pt-3 lg:table-cell lg:px-4 lg:py-3">
+          <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Actions</span>
+          {% if schedule.status == "SCHEDULED" and not schedule.has_departed %}
+          <div class="flex items-center gap-3">
+            <a href="{% url 'transport:schedule_edit' schedule.pk %}" class="rounded-lg border border-dark-cocoa px-4 py-2 text-xs font-semibold transition hover:bg-solar-yellow">Edit</a>
+            <form method="post" action="{% url 'transport:schedule_cancel' schedule.pk %}" onsubmit="return confirm('Cancel this schedule?');">
+              {% csrf_token %}
+              <button type="submit" class="rounded-lg border border-red-700 bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700">Cancel</button>
+            </form>
+          </div>
+          {% else %}
+          <span class="text-dark-cocoa/60">-</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      <tr id="empty-row" class="block lg:table-row" {% if schedules %}style="display: none;"{% endif %}>
+        <td colspan="7" class="block px-4 py-8 text-center text-dark-cocoa/80 lg:table-cell">No schedules found.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+(function () {
+  var dateInput = document.getElementById("date");
+  var routeSelect = document.getElementById("route");
+  var stateSelect = document.getElementById("state");
+  var clearButton = document.getElementById("clear-filters");
+  var form = document.getElementById("schedule-filter");
+  var emptyRow = document.getElementById("empty-row");
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".schedule-row"));
+  var noticeTimer = null;
+
+  function apply() {
+    var date = dateInput.value;
+    var route = routeSelect.value;
+    var state = stateSelect.value;
+    var visible = 0;
+
+    rows.forEach(function (row) {
+      var show =
+        (!date || row.dataset.date === date) &&
+        (!route || row.dataset.route === route) &&
+        (!state || row.dataset.status === state);
+      row.style.display = show ? "" : "none";
+      if (show) { visible += 1; }
+    });
+
+    emptyRow.style.display = visible === 0 ? "" : "none";
+
+    clearTimeout(noticeTimer);
+    if (visible === 0 && (date || route || state) && window.showToast) {
+      noticeTimer = setTimeout(function () {
+        showToast("No schedules match your filters", "error", "search");
+      }, 200);
+    }
+  }
+
+  dateInput.addEventListener("input", apply);
+  dateInput.addEventListener("change", apply);
+  routeSelect.addEventListener("change", apply);
+  stateSelect.addEventListener("change", apply);
+  clearButton.addEventListener("click", function () {
+    dateInput.value = "";
+    routeSelect.value = "";
+    stateSelect.value = "";
+    apply();
+  });
+  form.addEventListener("submit", function (event) { event.preventDefault(); });
+
+  apply();
+})();
+</script>
+{% endblock %}

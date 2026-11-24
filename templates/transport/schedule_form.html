@@ -1,0 +1,62 @@
+{% extends "transport/base_admin.html" %}
+
+{% block title %}{{ title }} | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="max-w-2xl">
+  <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">Transport management</p>
+  <h1 class="mb-6 font-serif text-3xl font-semibold text-dark-cocoa sm:text-4xl">{{ title }}</h1>
+
+  <form method="post" class="space-y-4 rounded-xl border border-dark-cocoa bg-white p-4 sm:p-6">
+    {% csrf_token %}
+
+    {% if setup_missing %}
+    <div class="rounded-lg border border-dark-cocoa bg-pool-blue px-4 py-3 text-sm font-semibold">
+      You need at least one active route and one active bus before you can schedule a trip.
+    </div>
+    {% endif %}
+
+    {% if form.locked %}
+    <div class="rounded-lg border border-dark-cocoa bg-pool-blue px-4 py-3 text-sm font-semibold">
+      This schedule already has bookings, so only the fare can be changed.
+    </div>
+    {% endif %}
+
+    {% if form.non_field_errors %}
+    <div class="rounded-lg border border-dark-cocoa bg-pool-blue px-4 py-3 text-sm font-semibold">
+      {% for error in form.non_field_errors %}
+      <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}" class="mb-1 block text-xs font-semibold uppercase tracking-wide">
+        {{ field.label }}
+      </label>
+      {{ field }}
+      {% if field.help_text %}
+      <p class="mt-1 text-xs text-dark-cocoa/70">{{ field.help_text }}</p>
+      {% endif %}
+      {% for error in field.errors %}
+      <p class="mt-1 text-xs font-semibold">{{ error }}</p>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+      <button type="submit" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-sm font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95">
+        Save schedule
+      </button>
+      <a href="{% url 'transport:schedule_list' %}" class="rounded-lg border border-dark-cocoa px-5 py-2.5 text-center text-sm font-semibold transition hover:bg-white">Cancel</a>
+    </div>
+  </form>
+</div>
+
+{% if form.errors %}
+<script>
+showToast("This schedule could not be saved. Please check the form.", "error", "form");
+</script>
+{% endif %}
+{% endblock %}

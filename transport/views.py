@@ -4,8 +4,8 @@ from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import BusForm, RouteForm
-from .models import Bus, Route
+from .forms import BusForm, RouteForm, ScheduleForm
+from .models import Bus, Route, Schedule
 from .permissions import admin_required
 
 
@@ -126,3 +126,70 @@ def bus_toggle(request, pk):
     state = "activated" if bus.is_active else "deactivated"
     messages.success(request, f"Bus {bus.name_or_plate} was {state}.")
     return redirect("transport:bus_list")
+
+
+@admin_required
+def schedule_list(request):
+    schedules = Schedule.objects.select_related("route", "bus").order_by(
+        "departure_date", "departure_time"
+    )
+    routes = Route.objects.order_by(Lower("origin"), Lower("destination"))
+    return render(request, "transport/schedule_list.html", {"schedules": schedules, "routes": routes})
+
+
+@admin_required
+def schedule_create(request):
+    if request.method == "POST":
+        form = ScheduleForm(request.POST)
+        if form.is_valid():
+            schedule = form.save()
+            messages.success(request, f"Schedule {schedule} was added.")
+            return redirect("transport:schedule_list")
+    else:
+        form = ScheduleForm()
+    setup_missing = not (
+        Route.objects.filter(is_active=True).exists() and Bus.objects.filter(is_active=True).exists()
+    )
+    context = {"form": form, "title": "Add schedule", "setup_missing": setup_missing}
+    return render(request, "transport/schedule_form.html", context)
+
+
+@admin_required
+def schedule_edit(request, pk):
+    schedule = get_object_or_404(Schedule.objects.select_related("route", "bus"), pk=pk)
+    if schedule.status == Schedule.Status.CANCELLED:
+        messages.error(request, "This schedule was cancelled and can no longer be edited.")
+        return redirect("transport:schedule_list")
+    if schedule.has_departed:
+        messages.error(request, "This schedule has already departed and can no longer be edited.")
+        return redirect("transport:schedule_list")
+    if request.method == "POST":
+        form = ScheduleForm(request.POST, instance=schedule)
+        if form.is_valid():
+            schedule = form.save()
+            messages.success(request, f"Schedule {schedule} was updated.")
+            return redirect("transport:schedule_list")
+    else:
+        form = ScheduleForm(instance=schedule)
+    context = {"form": form, "title": "Edit schedule", "setup_missing": False}
+    return render(request, "transport/schedule_form.html", context)
+
+
+@admin_required
+@require_POST
+def schedule_cancel(request, pk):
+    schedule = get_object_or_404(Schedule.objects.select_related("route", "bus"), pk=pk)
+    if schedule.status == Schedule.Status.CANCELLED:
+        messages.error(request, "This schedule is already cancelled.")
+    elif schedule.has_departed:
+        messages.error(request, "This schedule has already departed and cannot be cancelled.")
+    elif schedule.booked_seats > 0:
+        messages.error(
+            request,
+            f"This schedule has {schedule.booked_seats} booked seat(s), so it cannot be cancelled yet.",
+        )
+    else:
+        schedule.status = Schedule.Status.CANCELLED
+        schedule.save(update_fields=["status"])
+        messages.success(request, f"Schedule {schedule} was cancelled.")
+    return redirect("transport:schedule_list")
