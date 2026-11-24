@@ -7,3 +7,86 @@
   --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
   --font-serif: "DM Serif Display", Georgia, serif;
 }
+
+/* ---------- Image with SVG fallback ---------- */
+/* The SVG shows only when the real image fails to load (img gets [hidden]). */
+@layer components {
+  .media {
+    position: relative;
+  }
+
+  .media-img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom center;
+  }
+
+  .media-fallback {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+  }
+
+  .media-img[hidden] ~ .media-fallback {
+    visibility: visible;
+  }
+
+  /* ---------- Journey road ---------- */
+  .journey-road {
+    background-color: #eef8fa;
+    border-top: 2px solid color-mix(in srgb, var(--color-dark-cocoa) 18%, transparent);
+    border-bottom: 2px solid color-mix(in srgb, var(--color-dark-cocoa) 18%, transparent);
+    background-image: repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-dark-cocoa) 30%, transparent) 0 36px,
+      transparent 36px 72px
+    );
+    background-size: 100% 3px;
+    background-position: 0 50%;
+    background-repeat: no-repeat;
+  }
+
+  /* ---------- Journey status and steps ---------- */
+  .journey-when-arrived {
+    display: none;
+  }
+
+  .journey.is-arrived .journey-when-approaching {
+    display: none;
+  }
+
+  .journey.is-arrived .journey-when-arrived {
+    display: inline;
+  }
+
+  .journey-dot {
+    transition: background-color 200ms ease;
+  }
+
+  .journey.is-arrived .journey-dot {
+    background-color: var(--color-solar-yellow);
+  }
+
+  .journey-step {
+    opacity: 0.55;
+    transition: opacity 250ms ease;
+  }
+
+  .journey-step.is-active {
+    opacity: 1;
+  }
+
+  .journey-step-num {
+    transition: background-color 250ms ease;
+  }
+
+  .journey-step.is-active .journey-step-num {
+    background-color: var(--color-solar-yellow);
+  }
+}
