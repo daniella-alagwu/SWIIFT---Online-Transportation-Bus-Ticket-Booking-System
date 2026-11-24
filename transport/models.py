@@ -2,15 +2,15 @@ from datetime import datetime
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
 
+MAX_BUS_SEATS = 100
+
 
 class Route(models.Model):
-    """A trip path from one place to another, e.g. Lagos to Abuja."""
-
     origin = models.CharField(max_length=100)
     destination = models.CharField(max_length=100)
     duration_estimate = models.CharField(
@@ -30,7 +30,6 @@ class Route(models.Model):
         ]
 
     def clean(self):
-        """Friendly checks that run in forms and in the admin."""
         if not (self.origin and self.destination):
             return
         origin = self.origin.strip()
@@ -55,8 +54,6 @@ class Route(models.Model):
 
 
 class Bus(models.Model):
-    """A vehicle. Its total_seats decides how many seats a schedule can sell."""
-
     class BusType(models.TextChoices):
         STANDARD = "STANDARD", "Standard"
         LUXURY = "LUXURY", "Luxury"
@@ -66,7 +63,15 @@ class Bus(models.Model):
     bus_type = models.CharField(
         max_length=20, choices=BusType.choices, default=BusType.STANDARD
     )
-    total_seats = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    total_seats = models.PositiveIntegerField(
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(
+                MAX_BUS_SEATS,
+                message=f"A bus cannot have more than {MAX_BUS_SEATS} seats.",
+            ),
+        ]
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -79,8 +84,6 @@ class Bus(models.Model):
 
 
 class Schedule(models.Model):
-    """One bus on one route, on a given date and time, for a given fare."""
-
     class Status(models.TextChoices):
         SCHEDULED = "SCHEDULED", "Scheduled"
         CANCELLED = "CANCELLED", "Cancelled"
@@ -99,28 +102,15 @@ class Schedule(models.Model):
 
     class Meta:
         ordering = ["departure_date", "departure_time"]
-        constraints = [
-            # One bus cannot be on two trips at the same date and time
-            models.UniqueConstraint(
-                fields=["bus", "departure_date", "departure_time"],
-                name="unique_bus_departure",
-            )
-        ]
 
     @property
     def departure_datetime(self):
-        """Date and time joined together as one timezone-aware value."""
         return timezone.make_aware(
             datetime.combine(self.departure_date, self.departure_time)
         )
 
     @property
     def booked_seats(self):
-        """Seats taken by CONFIRMED bookings.
-
-        The Booking model (Member 3) is not written yet, so 'bookings' does
-        not exist yet. getattr() keeps this safe until it is added.
-        """
         bookings = getattr(self, "bookings", None)
         if bookings is None:
             return 0
@@ -139,7 +129,6 @@ class Schedule(models.Model):
 
     @property
     def is_bookable(self):
-        """True only when passengers are allowed to book this schedule."""
         return (
             self.status == self.Status.SCHEDULED
             and self.route.is_active
@@ -149,7 +138,19 @@ class Schedule(models.Model):
         )
 
     def clean(self):
-        """Extra checks used by forms and the admin (only for new schedules)."""
+        slot_is_filled = self.bus_id and self.departure_date and self.departure_time
+        if slot_is_filled and self.status != self.Status.CANCELLED:
+            clash = (
+                Schedule.objects.filter(
+                    bus_id=self.bus_id,
+                    departure_date=self.departure_date,
+                    departure_time=self.departure_time,
+                )
+                .exclude(status=self.Status.CANCELLED)
+                .exclude(pk=self.pk)
+            )
+            if clash.exists():
+                raise ValidationError("This bus already has a schedule at that date and time.")
         if not self._state.adding:
             return
         if self.departure_date and self.departure_time:

@@ -1,6 +1,9 @@
+from unittest.mock import PropertyMock, patch
 from datetime import time, timedelta
 from decimal import Decimal
 
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -476,3 +479,755 @@ class BusViewTests(TestCase):
         response = strict_client.post(self.create_url, self.valid_data())
         self.assertEqual(response.status_code, 403)
         self.assertEqual(Bus.objects.count(), 0)
+
+class ScheduleViewTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("scheduleadmin", password="StrongPass123", is_staff=True)
+        self.normal = User.objects.create_user("schedulepassenger", password="StrongPass123")
+        self.client.force_login(self.admin)
+        self.route = Route.objects.create(origin="Lagos", destination="Abuja")
+        self.bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        self.list_url = reverse("transport:schedule_list")
+        self.create_url = reverse("transport:schedule_create")
+
+    def future_date(self, days=5):
+        return timezone.localdate() + timedelta(days=days)
+
+    def valid_data(self, **overrides):
+        data = {
+            "route": self.route.pk,
+            "bus": self.bus.pk,
+            "departure_date": self.future_date().isoformat(),
+            "departure_time": "08:00",
+            "fare": "25000",
+        }
+        data.update(overrides)
+        return data
+
+    def make_schedule(self, **overrides):
+        data = {
+            "route": self.route,
+            "bus": self.bus,
+            "departure_date": self.future_date(),
+            "departure_time": time(8, 0),
+            "fare": Decimal("25000.00"),
+        }
+        data.update(overrides)
+        return Schedule.objects.create(**data)
+
+    def booked(self, seats):
+        return patch.object(Schedule, "booked_seats", new_callable=PropertyMock, return_value=seats)
+
+    def test_anonymous_user_is_redirected_to_login(self):
+        self.client.logout()
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/admin/login/", response["Location"])
+
+    def test_non_admin_gets_403(self):
+        self.client.force_login(self.normal)
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_can_open_list(self):
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "transport/schedule_list.html")
+
+    def test_empty_list_shows_message(self):
+        response = self.client.get(self.list_url)
+        self.assertContains(response, "No schedules found.")
+
+    def test_list_is_sorted_by_date_then_time(self):
+        self.make_schedule(departure_date=self.future_date(7), departure_time=time(9, 0))
+        self.make_schedule(departure_date=self.future_date(6), departure_time=time(10, 0))
+        self.make_schedule(departure_date=self.future_date(6), departure_time=time(8, 0))
+        response = self.client.get(self.list_url)
+        order = [(s.departure_date, s.departure_time) for s in response.context["schedules"]]
+        self.assertEqual(
+            order,
+            [
+                (self.future_date(6), time(8, 0)),
+                (self.future_date(6), time(10, 0)),
+                (self.future_date(7), time(9, 0)),
+            ],
+        )
+
+    def test_list_shows_seats_left(self):
+        self.make_schedule()
+        response = self.client.get(self.list_url)
+        self.assertContains(response, "40 / 40")
+
+    def test_list_shows_full_when_no_seats_left(self):
+        self.make_schedule()
+        with self.booked(40):
+            response = self.client.get(self.list_url)
+        self.assertContains(response, "0 / 40")
+        self.assertContains(response, "Full")
+
+    def test_list_marks_status_for_filtering(self):
+        self.make_schedule()
+        self.make_schedule(departure_time=time(9, 0), status=Schedule.Status.CANCELLED)
+        self.make_schedule(departure_date=timezone.localdate() - timedelta(days=2))
+        response = self.client.get(self.list_url)
+        self.assertContains(response, 'data-status="scheduled"')
+        self.assertContains(response, 'data-status="cancelled"')
+        self.assertContains(response, 'data-status="departed"')
+
+    def test_create_page_lists_only_active_routes_and_buses(self):
+        inactive_route = Route.objects.create(origin="Kano", destination="Jos", is_active=False)
+        inactive_bus = Bus.objects.create(name_or_plate="OLD-1", total_seats=20, is_active=False)
+        response = self.client.get(self.create_url)
+        form = response.context["form"]
+        self.assertIn(self.route, form.fields["route"].queryset)
+        self.assertNotIn(inactive_route, form.fields["route"].queryset)
+        self.assertIn(self.bus, form.fields["bus"].queryset)
+        self.assertNotIn(inactive_bus, form.fields["bus"].queryset)
+
+    def test_create_page_warns_when_nothing_is_set_up(self):
+        Route.objects.all().delete()
+        Bus.objects.all().delete()
+        response = self.client.get(self.create_url)
+        self.assertContains(response, "at least one active route")
+
+    def test_admin_can_create_schedule(self):
+        response = self.client.post(self.create_url, self.valid_data())
+        self.assertRedirects(response, self.list_url)
+        schedule = Schedule.objects.get()
+        self.assertEqual(schedule.fare, Decimal("25000.00"))
+        self.assertEqual(schedule.status, Schedule.Status.SCHEDULED)
+
+    def test_create_shows_success_message(self):
+        response = self.client.post(self.create_url, self.valid_data(), follow=True)
+        self.assertContains(response, "was added")
+
+    def test_create_in_the_past_is_blocked(self):
+        past = (timezone.localdate() - timedelta(days=1)).isoformat()
+        response = self.client.post(self.create_url, self.valid_data(departure_date=past))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+        self.assertContains(response, "must be in the future")
+
+    def test_create_same_bus_at_same_time_is_blocked(self):
+        self.make_schedule()
+        response = self.client.post(self.create_url, self.valid_data())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 1)
+
+    def test_create_with_inactive_route_is_blocked(self):
+        self.route.is_active = False
+        self.route.save()
+        response = self.client.post(self.create_url, self.valid_data())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+    def test_create_with_inactive_bus_is_blocked(self):
+        self.bus.is_active = False
+        self.bus.save()
+        response = self.client.post(self.create_url, self.valid_data())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+    def test_create_with_zero_fare_is_blocked(self):
+        response = self.client.post(self.create_url, self.valid_data(fare="0"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+    def test_create_with_negative_fare_is_blocked(self):
+        response = self.client.post(self.create_url, self.valid_data(fare="-100"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+    def test_create_with_non_number_fare_is_blocked(self):
+        response = self.client.post(self.create_url, self.valid_data(fare="abc"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+    def test_create_requires_route(self):
+        response = self.client.post(self.create_url, self.valid_data(route=""))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+    def test_admin_can_edit_schedule(self):
+        schedule = self.make_schedule()
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        response = self.client.post(url, self.valid_data(fare="30000", departure_time="09:30"))
+        self.assertRedirects(response, self.list_url)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.fare, Decimal("30000.00"))
+        self.assertEqual(schedule.departure_time, time(9, 30))
+
+    def test_edit_without_changes_is_allowed(self):
+        schedule = self.make_schedule()
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        response = self.client.post(url, self.valid_data())
+        self.assertRedirects(response, self.list_url)
+
+    def test_edit_to_the_past_is_blocked(self):
+        schedule = self.make_schedule()
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        past = (timezone.localdate() - timedelta(days=1)).isoformat()
+        response = self.client.post(url, self.valid_data(departure_date=past))
+        self.assertEqual(response.status_code, 200)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.departure_date, self.future_date())
+
+    def test_edit_to_a_clashing_time_is_blocked(self):
+        self.make_schedule()
+        second = self.make_schedule(departure_time=time(10, 0))
+        url = reverse("transport:schedule_edit", args=[second.pk])
+        response = self.client.post(url, self.valid_data(departure_time="08:00"))
+        self.assertEqual(response.status_code, 200)
+        second.refresh_from_db()
+        self.assertEqual(second.departure_time, time(10, 0))
+
+    def test_edit_cancelled_schedule_is_blocked(self):
+        schedule = self.make_schedule(status=Schedule.Status.CANCELLED)
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        response = self.client.get(url, follow=True)
+        self.assertRedirects(response, self.list_url)
+        self.assertContains(response, "can no longer be edited")
+
+    def test_edit_departed_schedule_is_blocked(self):
+        schedule = self.make_schedule(departure_date=timezone.localdate() - timedelta(days=2))
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        response = self.client.get(url, follow=True)
+        self.assertRedirects(response, self.list_url)
+        self.assertContains(response, "can no longer be edited")
+
+    def test_edit_unknown_schedule_returns_404(self):
+        response = self.client.get(reverse("transport:schedule_edit", args=[9999]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_edit_keeps_an_inactive_bus_in_the_form(self):
+        schedule = self.make_schedule()
+        self.bus.is_active = False
+        self.bus.save()
+        response = self.client.get(reverse("transport:schedule_edit", args=[schedule.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(self.bus, response.context["form"].fields["bus"].queryset)
+
+    def test_edit_with_bookings_shows_lock_notice(self):
+        schedule = self.make_schedule()
+        with self.booked(5):
+            response = self.client.get(reverse("transport:schedule_edit", args=[schedule.pk]))
+        self.assertContains(response, "already has bookings")
+
+    def test_edit_with_bookings_changes_only_the_fare(self):
+        other_route = Route.objects.create(origin="Kano", destination="Jos")
+        schedule = self.make_schedule()
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        data = self.valid_data(
+            route=other_route.pk,
+            departure_date=self.future_date(9).isoformat(),
+            departure_time="11:00",
+            fare="30000",
+        )
+        with self.booked(5):
+            response = self.client.post(url, data)
+        self.assertRedirects(response, self.list_url)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.route, self.route)
+        self.assertEqual(schedule.departure_date, self.future_date())
+        self.assertEqual(schedule.departure_time, time(8, 0))
+        self.assertEqual(schedule.fare, Decimal("30000.00"))
+
+    def test_cancel_schedule(self):
+        schedule = self.make_schedule()
+        url = reverse("transport:schedule_cancel", args=[schedule.pk])
+        response = self.client.post(url, follow=True)
+        self.assertContains(response, "was cancelled")
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, Schedule.Status.CANCELLED)
+
+    def test_cancel_rejects_get_requests(self):
+        schedule = self.make_schedule()
+        response = self.client.get(reverse("transport:schedule_cancel", args=[schedule.pk]))
+        self.assertEqual(response.status_code, 405)
+
+    def test_cancel_twice_shows_error(self):
+        schedule = self.make_schedule()
+        url = reverse("transport:schedule_cancel", args=[schedule.pk])
+        self.client.post(url)
+        response = self.client.post(url, follow=True)
+        self.assertContains(response, "already cancelled")
+
+    def test_cancel_departed_schedule_is_blocked(self):
+        schedule = self.make_schedule(departure_date=timezone.localdate() - timedelta(days=2))
+        url = reverse("transport:schedule_cancel", args=[schedule.pk])
+        response = self.client.post(url, follow=True)
+        self.assertContains(response, "already departed")
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, Schedule.Status.SCHEDULED)
+
+    def test_cancel_is_blocked_when_seats_are_booked(self):
+        schedule = self.make_schedule()
+        url = reverse("transport:schedule_cancel", args=[schedule.pk])
+        with self.booked(5):
+            response = self.client.post(url, follow=True)
+        self.assertContains(response, "5 booked seat")
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, Schedule.Status.SCHEDULED)
+
+    def test_cancel_requires_login(self):
+        schedule = self.make_schedule()
+        self.client.logout()
+        response = self.client.post(reverse("transport:schedule_cancel", args=[schedule.pk]))
+        self.assertEqual(response.status_code, 302)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, Schedule.Status.SCHEDULED)
+
+    def test_cancel_blocked_for_non_admin(self):
+        schedule = self.make_schedule()
+        self.client.force_login(self.normal)
+        response = self.client.post(reverse("transport:schedule_cancel", args=[schedule.pk]))
+        self.assertEqual(response.status_code, 403)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.status, Schedule.Status.SCHEDULED)
+
+    def test_forms_need_csrf_token(self):
+        strict_client = Client(enforce_csrf_checks=True)
+        strict_client.force_login(self.admin)
+        response = strict_client.post(self.create_url, self.valid_data())
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+class AccessControlTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("accessadmin", password="StrongPass123", is_staff=True)
+        self.normal = User.objects.create_user("accesspassenger", password="StrongPass123")
+        self.route = Route.objects.create(origin="Lagos", destination="Abuja")
+        self.bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        self.schedule = build_schedule(route=self.route, bus=self.bus)
+        self.schedule.save()
+        self.urls = [
+            reverse("transport:route_list"),
+            reverse("transport:route_create"),
+            reverse("transport:route_edit", args=[self.route.pk]),
+            reverse("transport:route_toggle", args=[self.route.pk]),
+            reverse("transport:bus_list"),
+            reverse("transport:bus_create"),
+            reverse("transport:bus_edit", args=[self.bus.pk]),
+            reverse("transport:bus_toggle", args=[self.bus.pk]),
+            reverse("transport:schedule_list"),
+            reverse("transport:schedule_create"),
+            reverse("transport:schedule_edit", args=[self.schedule.pk]),
+            reverse("transport:schedule_cancel", args=[self.schedule.pk]),
+        ]
+
+    def assert_nothing_changed(self):
+        self.route.refresh_from_db()
+        self.bus.refresh_from_db()
+        self.schedule.refresh_from_db()
+        self.assertTrue(self.route.is_active)
+        self.assertTrue(self.bus.is_active)
+        self.assertEqual(self.schedule.status, Schedule.Status.SCHEDULED)
+        self.assertEqual(Route.objects.count(), 1)
+        self.assertEqual(Bus.objects.count(), 1)
+        self.assertEqual(Schedule.objects.count(), 1)
+
+    def test_anonymous_user_is_redirected_from_every_page(self):
+        for url in self.urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn("/admin/login/", response["Location"])
+
+    def test_anonymous_post_changes_nothing(self):
+        for url in self.urls:
+            with self.subTest(url=url):
+                response = self.client.post(url)
+                self.assertEqual(response.status_code, 302)
+        self.assert_nothing_changed()
+
+    def test_non_admin_is_denied_on_every_page(self):
+        self.client.force_login(self.normal)
+        for url in self.urls:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+                self.assertEqual(self.client.post(url).status_code, 403)
+        self.assert_nothing_changed()
+
+    def test_superuser_is_allowed(self):
+        boss = User.objects.create_user("boss", password="StrongPass123", is_superuser=True)
+        self.client.force_login(boss)
+        response = self.client.get(reverse("transport:route_list"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_inactive_admin_is_treated_as_logged_out(self):
+        gone = User.objects.create_user("gone", password="StrongPass123", is_staff=True, is_active=False)
+        self.client.force_login(gone)
+        response = self.client.get(reverse("transport:route_list"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_admin_get_on_action_urls_is_rejected(self):
+        self.client.force_login(self.admin)
+        actions = [
+            ("route_toggle", self.route.pk),
+            ("bus_toggle", self.bus.pk),
+            ("schedule_cancel", self.schedule.pk),
+        ]
+        for name, pk in actions:
+            with self.subTest(name=name):
+                response = self.client.get(reverse(f"transport:{name}", args=[pk]))
+                self.assertEqual(response.status_code, 405)
+        self.assert_nothing_changed()
+
+    def test_action_urls_return_404_for_unknown_records(self):
+        self.client.force_login(self.admin)
+        for name in ["route_toggle", "bus_toggle", "schedule_cancel"]:
+            with self.subTest(name=name):
+                response = self.client.post(reverse(f"transport:{name}", args=[9999]))
+                self.assertEqual(response.status_code, 404)
+
+
+class InputAbuseTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("abuseadmin", password="StrongPass123", is_staff=True)
+        self.client.force_login(self.admin)
+        self.route_url = reverse("transport:route_create")
+        self.bus_url = reverse("transport:bus_create")
+
+    def route_data(self, **overrides):
+        data = {
+            "origin": "Lagos",
+            "destination": "Abuja",
+            "duration_estimate": "",
+            "description": "",
+            "is_active": "on",
+        }
+        data.update(overrides)
+        return data
+
+    def bus_data(self, **overrides):
+        data = {
+            "name_or_plate": "LAG-123-XY",
+            "bus_type": "STANDARD",
+            "total_seats": "40",
+            "is_active": "on",
+        }
+        data.update(overrides)
+        return data
+
+    def test_route_name_over_100_characters_is_blocked(self):
+        response = self.client.post(self.route_url, self.route_data(origin="A" * 101))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Route.objects.count(), 0)
+
+    def test_route_name_of_exactly_100_characters_is_allowed(self):
+        response = self.client.post(self.route_url, self.route_data(origin="A" * 100))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Route.objects.count(), 1)
+
+    def test_route_name_of_only_spaces_is_blocked(self):
+        response = self.client.post(self.route_url, self.route_data(origin="     "))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Route.objects.count(), 0)
+
+    def test_route_with_accented_name_is_saved_and_shown(self):
+        response = self.client.post(self.route_url, self.route_data(origin="Ìbàdàn"), follow=True)
+        self.assertEqual(Route.objects.count(), 1)
+        self.assertContains(response, "Ìbàdàn")
+
+    def test_script_tag_in_route_name_is_escaped(self):
+        Route.objects.create(origin="<script>alert(1)</script>", destination="Abuja")
+        response = self.client.get(reverse("transport:route_list"))
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        self.assertContains(response, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+    def test_quote_in_bus_name_cannot_break_out_of_html(self):
+        Bus.objects.create(name_or_plate='x" onmouseover="alert(1)', total_seats=10)
+        response = self.client.get(reverse("transport:bus_list"))
+        self.assertNotContains(response, 'onmouseover="alert(1)"')
+        self.assertContains(response, "x&quot; onmouseover=&quot;alert(1)")
+        raw_quote = chr(34)
+        self.assertNotContains(response, "x" + raw_quote + " onmouseover")
+
+    def test_special_characters_in_search_are_treated_as_plain_text(self):
+        Route.objects.create(origin="Lagos", destination="Abuja")
+        for text in ["%", "%%%", "_", "\\", "'", '"', "<>"]:
+            with self.subTest(text=text):
+                response = self.client.get(reverse("transport:route_list"), {"q": text})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(len(response.context["routes"]), 0)
+
+    def test_very_long_search_text_does_not_crash(self):
+        response = self.client.get(reverse("transport:route_list"), {"q": "a" * 2000})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.get(reverse("transport:bus_list"), {"q": "a" * 2000})
+        self.assertEqual(response.status_code, 200)
+
+    def test_unknown_route_status_filter_is_ignored(self):
+        Route.objects.create(origin="Lagos", destination="Abuja")
+        Route.objects.create(origin="Kano", destination="Jos", is_active=False)
+        response = self.client.get(reverse("transport:route_list"), {"status": "hacker"})
+        self.assertEqual(len(response.context["routes"]), 2)
+
+    def test_unknown_bus_type_filter_is_ignored(self):
+        Bus.objects.create(name_or_plate="AAA-1", total_seats=10)
+        Bus.objects.create(name_or_plate="BBB-2", total_seats=10, bus_type="LUXURY")
+        response = self.client.get(reverse("transport:bus_list"), {"type": "TRAIN"})
+        self.assertEqual(len(response.context["buses"]), 2)
+
+    def test_bus_with_decimal_seats_is_blocked(self):
+        response = self.client.post(self.bus_url, self.bus_data(total_seats="40.5"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_bus_with_huge_seat_number_is_blocked(self):
+        response = self.client.post(self.bus_url, self.bus_data(total_seats="99999999999"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_bus_with_one_seat_is_allowed(self):
+        response = self.client.post(self.bus_url, self.bus_data(total_seats="1"))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Bus.objects.get().total_seats, 1)
+
+    def test_bus_name_of_only_spaces_is_blocked(self):
+        response = self.client.post(self.bus_url, self.bus_data(name_or_plate="     "))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 0)
+
+    def test_double_submit_creates_only_one_route(self):
+        self.client.post(self.route_url, self.route_data())
+        response = self.client.post(self.route_url, self.route_data())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Route.objects.count(), 1)
+
+    def test_double_submit_creates_only_one_bus(self):
+        self.client.post(self.bus_url, self.bus_data())
+        response = self.client.post(self.bus_url, self.bus_data())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Bus.objects.count(), 1)
+
+
+class ScheduleEdgeCaseTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("edgeadmin", password="StrongPass123", is_staff=True)
+        self.client.force_login(self.admin)
+        self.route = Route.objects.create(origin="Lagos", destination="Abuja")
+        self.bus = Bus.objects.create(name_or_plate="LAG-123-XY", total_seats=40)
+        self.create_url = reverse("transport:schedule_create")
+        self.list_url = reverse("transport:schedule_list")
+
+    def day(self, days=5):
+        return timezone.localdate() + timedelta(days=days)
+
+    def valid_data(self, **overrides):
+        data = {
+            "route": self.route.pk,
+            "bus": self.bus.pk,
+            "departure_date": self.day().isoformat(),
+            "departure_time": "08:00",
+            "fare": "25000",
+        }
+        data.update(overrides)
+        return data
+
+    def make_schedule(self, **overrides):
+        data = {
+            "route": self.route,
+            "bus": self.bus,
+            "departure_date": self.day(),
+            "departure_time": time(8, 0),
+            "fare": Decimal("25000.00"),
+        }
+        data.update(overrides)
+        return Schedule.objects.create(**data)
+
+    def assert_blocked(self, response):
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 0)
+
+    def test_fare_of_one_cent_is_allowed(self):
+        response = self.client.post(self.create_url, self.valid_data(fare="0.01"))
+        self.assertRedirects(response, self.list_url)
+
+    def test_largest_allowed_fare_is_saved(self):
+        self.client.post(self.create_url, self.valid_data(fare="99999999.99"))
+        self.assertEqual(Schedule.objects.get().fare, Decimal("99999999.99"))
+
+    def test_fare_with_too_many_digits_is_blocked(self):
+        self.assert_blocked(self.client.post(self.create_url, self.valid_data(fare="123456789012")))
+
+    def test_fare_with_three_decimals_is_blocked(self):
+        self.assert_blocked(self.client.post(self.create_url, self.valid_data(fare="100.555")))
+
+    def test_missing_fare_is_blocked(self):
+        self.assert_blocked(self.client.post(self.create_url, self.valid_data(fare="")))
+
+    def test_impossible_date_is_blocked(self):
+        self.assert_blocked(self.client.post(self.create_url, self.valid_data(departure_date="2026-13-45")))
+
+    def test_missing_date_is_blocked(self):
+        self.assert_blocked(self.client.post(self.create_url, self.valid_data(departure_date="")))
+
+    def test_impossible_time_is_blocked(self):
+        self.assert_blocked(self.client.post(self.create_url, self.valid_data(departure_time="25:99")))
+
+    def test_missing_time_is_blocked(self):
+        self.assert_blocked(self.client.post(self.create_url, self.valid_data(departure_time="")))
+
+    def test_date_far_in_the_future_is_allowed(self):
+        far = (timezone.localdate() + timedelta(days=365 * 70)).isoformat()
+        response = self.client.post(self.create_url, self.valid_data(departure_date=far))
+        self.assertRedirects(response, self.list_url)
+
+    def test_departure_one_minute_ago_is_blocked(self):
+        moment = timezone.localtime() - timedelta(minutes=1)
+        data = self.valid_data(
+            departure_date=moment.date().isoformat(),
+            departure_time=moment.strftime("%H:%M"),
+        )
+        self.assert_blocked(self.client.post(self.create_url, data))
+
+    def test_departure_one_hour_ahead_is_allowed(self):
+        moment = timezone.localtime() + timedelta(hours=1)
+        data = self.valid_data(
+            departure_date=moment.date().isoformat(),
+            departure_time=moment.strftime("%H:%M"),
+        )
+        response = self.client.post(self.create_url, data)
+        self.assertRedirects(response, self.list_url)
+
+    def test_two_buses_can_leave_at_the_same_time(self):
+        self.make_schedule()
+        other = Bus.objects.create(name_or_plate="KAN-999-ZZ", total_seats=30)
+        response = self.client.post(self.create_url, self.valid_data(bus=other.pk))
+        self.assertRedirects(response, self.list_url)
+        self.assertEqual(Schedule.objects.count(), 2)
+
+    def test_same_bus_can_run_on_two_different_days(self):
+        self.make_schedule()
+        response = self.client.post(
+            self.create_url, self.valid_data(departure_date=self.day(6).isoformat())
+        )
+        self.assertRedirects(response, self.list_url)
+        self.assertEqual(Schedule.objects.count(), 2)
+
+    def test_double_submit_creates_only_one_schedule(self):
+        self.client.post(self.create_url, self.valid_data())
+        response = self.client.post(self.create_url, self.valid_data())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Schedule.objects.count(), 1)
+
+    def test_deactivated_route_still_allows_a_fare_edit(self):
+        schedule = self.make_schedule()
+        self.route.is_active = False
+        self.route.save()
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        response = self.client.post(url, self.valid_data(fare="31000"))
+        self.assertRedirects(response, self.list_url)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.fare, Decimal("31000.00"))
+
+    def test_posting_an_edit_to_a_cancelled_schedule_changes_nothing(self):
+        schedule = self.make_schedule(status=Schedule.Status.CANCELLED)
+        url = reverse("transport:schedule_edit", args=[schedule.pk])
+        response = self.client.post(url, self.valid_data(fare="99999"))
+        self.assertEqual(response.status_code, 302)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.fare, Decimal("25000.00"))
+
+    def test_deactivating_a_route_keeps_its_schedules_but_stops_booking(self):
+        schedule = self.make_schedule()
+        self.assertTrue(Schedule.objects.get(pk=schedule.pk).is_bookable)
+        self.client.post(reverse("transport:route_toggle", args=[self.route.pk]))
+        schedule = Schedule.objects.get(pk=schedule.pk)
+        self.assertFalse(schedule.is_bookable)
+        self.assertEqual(Schedule.objects.count(), 1)
+
+    def test_deactivating_a_bus_keeps_its_schedules_but_stops_booking(self):
+        schedule = self.make_schedule()
+        self.client.post(reverse("transport:bus_toggle", args=[self.bus.pk]))
+        schedule = Schedule.objects.get(pk=schedule.pk)
+        self.assertFalse(schedule.is_bookable)
+        self.assertEqual(Schedule.objects.count(), 1)
+
+    def test_html_in_route_name_is_escaped_on_the_schedule_pages(self):
+        evil = Route.objects.create(origin="<script>alert(1)</script>", destination="Abuja")
+        self.make_schedule(route=evil)
+        response = self.client.get(self.list_url)
+        self.assertNotContains(response, "<script>alert(1)</script>")
+        response = self.client.get(self.create_url)
+        self.assertNotContains(response, "<script>alert(1)</script>")
+
+
+class SeatsEdgeCaseTests(TestCase):
+    def test_seats_left_never_goes_below_zero(self):
+        schedule = build_schedule()
+        schedule.save()
+        with patch.object(Schedule, "booked_seats", new_callable=PropertyMock, return_value=50):
+            self.assertEqual(schedule.seats_left, 0)
+            self.assertFalse(schedule.is_bookable)
+
+    def test_one_seat_bus_has_one_seat_left(self):
+        bus = Bus.objects.create(name_or_plate="ONE-1", total_seats=1)
+        schedule = build_schedule(bus=bus)
+        schedule.save()
+        self.assertEqual(schedule.seats_left, 1)
+        self.assertTrue(schedule.is_bookable)
+
+    def test_one_seat_bus_is_full_after_one_booking(self):
+        bus = Bus.objects.create(name_or_plate="ONE-1", total_seats=1)
+        schedule = build_schedule(bus=bus)
+        schedule.save()
+        with patch.object(Schedule, "booked_seats", new_callable=PropertyMock, return_value=1):
+            self.assertEqual(schedule.seats_left, 0)
+            self.assertFalse(schedule.is_bookable)
+
+    def test_schedule_that_has_departed_is_not_bookable(self):
+        schedule = build_schedule(departure_date=timezone.localdate() - timedelta(days=1))
+        schedule.save()
+        self.assertTrue(schedule.has_departed)
+        self.assertFalse(schedule.is_bookable)
+
+
+class QueryCountTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user("queryadmin", password="StrongPass123", is_staff=True)
+        self.client.force_login(self.admin)
+
+    def count_queries(self, url):
+        with CaptureQueriesContext(connection) as context:
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        return len(context)
+
+    def make_schedules(self, route, start, stop):
+        for number in range(start, stop):
+            bus = Bus.objects.create(name_or_plate=f"BUS-{number}", total_seats=40)
+            Schedule.objects.create(
+                route=route,
+                bus=bus,
+                departure_date=timezone.localdate() + timedelta(days=5),
+                departure_time=time(8, 0),
+                fare=Decimal("1000.00"),
+            )
+
+    def test_route_list_query_count_does_not_grow(self):
+        for number in range(3):
+            Route.objects.create(origin=f"City {number}", destination="Hub")
+        url = reverse("transport:route_list")
+        few = self.count_queries(url)
+        for number in range(3, 30):
+            Route.objects.create(origin=f"City {number}", destination="Hub")
+        self.assertEqual(few, self.count_queries(url))
+
+    def test_bus_list_query_count_does_not_grow(self):
+        for number in range(3):
+            Bus.objects.create(name_or_plate=f"BUS-{number}", total_seats=40)
+        url = reverse("transport:bus_list")
+        few = self.count_queries(url)
+        for number in range(3, 30):
+            Bus.objects.create(name_or_plate=f"BUS-{number}", total_seats=40)
+        self.assertEqual(few, self.count_queries(url))
+
+    def test_schedule_list_query_count_does_not_grow(self):
+        route = Route.objects.create(origin="Lagos", destination="Abuja")
+        self.make_schedules(route, 0, 3)
+        url = reverse("transport:schedule_list")
+        few = self.count_queries(url)
+        self.make_schedules(route, 3, 30)
+        self.assertEqual(few, self.count_queries(url))
