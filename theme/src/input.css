@@ -11,6 +11,10 @@
 }
 
 @layer components {
+  .home-hero-background {
+    background-image: url("../images/hero-bg.jpg");
+  }
+
   /* Header links: caps, heavier strokes, yellow underline that slides in on hover. */
   .nav-link {
     position: relative;

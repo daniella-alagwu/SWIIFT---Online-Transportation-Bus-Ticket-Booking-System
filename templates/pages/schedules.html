@@ -1,82 +1,62 @@
 {% extends "site_base.html" %}
 
-{% block title %}Schedules | SWIIFT{% endblock %}
+{% block title %}Search trips | SWIIFT{% endblock %}
 
 {% block page %}
 <div class="mb-8">
-  <p class="text-xs uppercase tracking-[0.15em] text-dark-cocoa/70 mb-3">Schedules</p>
-  <h1 class="font-serif font-normal text-4xl md:text-5xl text-dark-cocoa">Upcoming departures</h1>
+  <p class="mb-3 text-xs uppercase tracking-[0.15em] text-dark-cocoa/70">Schedules</p>
+  <h1 class="font-serif text-4xl font-normal text-dark-cocoa md:text-5xl">Find your next trip</h1>
+  <p class="mt-3 max-w-2xl text-sm text-dark-cocoa/75">Choose a route and travel date to see available buses and seats.</p>
 </div>
 
-<form method="get" class="mb-6 grid gap-3 rounded-xl border border-dark-cocoa/30 p-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+<form method="get" action="{% url 'schedules' %}" class="mb-8 grid gap-4 rounded-xl border border-dark-cocoa/30 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
   <div>
-    <label for="origin" class="mb-1 block text-xs font-semibold uppercase tracking-wide">From</label>
-    <input id="origin" name="origin" value="{{ origin }}" autocomplete="off" placeholder="Origin" class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
+    <label for="id_origin" class="mb-1 block text-xs font-semibold uppercase tracking-wide">From</label>
+    {{ search_form.origin }}
+    {{ search_form.origin.errors }}
   </div>
   <div>
-    <label for="destination" class="mb-1 block text-xs font-semibold uppercase tracking-wide">To</label>
-    <input id="destination" name="destination" value="{{ destination }}" autocomplete="off" placeholder="Destination" class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
+    <label for="id_destination" class="mb-1 block text-xs font-semibold uppercase tracking-wide">To</label>
+    {{ search_form.destination }}
+    {{ search_form.destination.errors }}
   </div>
   <div>
-    <label for="date" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Date</label>
-    <input id="date" name="date" type="date" value="{{ date }}" class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
+    <label for="id_date" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Travel date</label>
+    {{ search_form.date }}
+    {{ search_form.date.errors }}
   </div>
   <div class="flex gap-2">
-    <button type="submit" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2 text-sm font-semibold hover:brightness-95">Search</button>
+    <button type="submit" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2 text-sm font-semibold hover:brightness-95">Search trips</button>
     {% if is_filtered %}
     <a href="{% url 'schedules' %}" class="rounded-lg border border-dark-cocoa px-4 py-2 text-sm font-semibold hover:bg-pool-blue">Clear</a>
     {% endif %}
   </div>
+  {{ search_form.non_field_errors }}
 </form>
 
-<div class="overflow-x-auto rounded-xl border border-dark-cocoa/30">
-  <table class="w-full text-left text-sm">
-    <thead class="border-b border-dark-cocoa/30 text-xs uppercase tracking-wide">
-      <tr>
-        <th class="px-4 py-3">Route</th>
-        <th class="px-4 py-3">Date</th>
-        <th class="px-4 py-3">Time</th>
-        <th class="px-4 py-3">Bus</th>
-        <th class="px-4 py-3">Seats left</th>
-        <th class="px-4 py-3">Fare</th>
-        <th class="px-4 py-3">Status</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for s in schedules %}
-      <tr class="border-b border-dark-cocoa/15">
-        <td class="px-4 py-3 font-medium">{{ s.route }}</td>
-        <td class="px-4 py-3">{{ s.departure_date|date:"D j M Y" }}</td>
-        <td class="px-4 py-3">{{ s.departure_time|time:"H:i" }}</td>
-        <td class="px-4 py-3">{{ s.bus.get_bus_type_display }}</td>
-        <td class="px-4 py-3">{{ s.seats_left }}</td>
-        <td class="px-4 py-3">&#8358;{{ s.fare|floatformat:"0g" }}</td>
-        <td class="px-4 py-3">
-          {% if s.status == "CANCELLED" %}
-          <span class="rounded-full border border-red-700 bg-red-600 px-3 py-0.5 text-xs font-semibold text-white">Cancelled</span>
-          {% elif s.seats_left == 0 %}
-          <span class="rounded-full border border-red-700 bg-red-600 px-3 py-0.5 text-xs font-semibold text-white">Full</span>
-          {% else %}
-          <span class="rounded-full border border-dark-cocoa bg-solar-yellow px-3 py-0.5 text-xs font-semibold text-dark-cocoa">Scheduled</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr>
-        <td colspan="7" class="px-4 py-8 text-center text-dark-cocoa/80">
-          {% if is_filtered %}No departures match your search.{% else %}No upcoming departures yet.{% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+<div class="space-y-4">
+  {% for schedule in schedules %}
+  <article class="rounded-xl border border-dark-cocoa/20 bg-white p-5 shadow-sm md:p-6">
+    <div class="grid gap-5 md:grid-cols-[1fr_auto] md:items-center">
+      <div>
+        <p class="font-serif text-2xl text-dark-cocoa">{{ schedule.route.origin }} <span aria-hidden="true">→</span> {{ schedule.route.destination }}</p>
+        <div class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+          <div><p class="text-xs uppercase tracking-wide text-dark-cocoa/60">Travel date</p><p class="mt-1 font-medium">{{ schedule.departure_date|date:"D j M Y" }}</p></div>
+          <div><p class="text-xs uppercase tracking-wide text-dark-cocoa/60">Departure</p><p class="mt-1 font-medium">{{ schedule.departure_time|time:"H:i" }}</p></div>
+          <div><p class="text-xs uppercase tracking-wide text-dark-cocoa/60">Bus</p><p class="mt-1 font-medium">{{ schedule.bus.name_or_plate }} · {{ schedule.bus.get_bus_type_display }}</p></div>
+          <div><p class="text-xs uppercase tracking-wide text-dark-cocoa/60">Available seats</p><p class="mt-1 font-medium">{{ schedule.available_seats }}</p></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-4 border-t border-dark-cocoa/10 pt-4 md:min-w-48 md:flex-col md:items-end md:border-l md:border-t-0 md:pl-6 md:pt-0">
+        <p class="font-serif text-2xl text-dark-cocoa">&#8358;{{ schedule.fare|floatformat:2 }} <span class="font-sans text-xs text-dark-cocoa/60">/ seat</span></p>
+        <a href="{% url 'bookings:select_seats' schedule.pk %}" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-center text-sm font-semibold hover:brightness-95">Choose seats</a>
+      </div>
+    </div>
+  </article>
+  {% empty %}
+  <p class="rounded-xl border border-dashed border-dark-cocoa/30 p-8 text-center text-dark-cocoa/75">
+    {% if is_filtered %}No available trips match your search. Try another date or route.{% else %}There are no upcoming trips available right now.{% endif %}
+  </p>
+  {% endfor %}
 </div>
-{% endblock %}
-
-{% block extra_js %}
-{% if is_filtered and not schedules %}
-<script>
-  if (window.showToast) { showToast("No departures match your search", "error", "search"); }
-</script>
-{% endif %}
 {% endblock %}

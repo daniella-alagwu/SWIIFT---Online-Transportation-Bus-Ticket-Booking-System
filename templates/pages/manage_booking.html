@@ -1,18 +1,44 @@
 {% extends "site_base.html" %}
 
-{% block title %}Manage Booking | SWIIFT{% endblock %}
+{% block title %}Manage booking | SWIIFT{% endblock %}
 
 {% block page %}
-<div class="max-w-2xl">
-  <p class="text-xs uppercase tracking-[0.15em] text-dark-cocoa/70 mb-3">Manage Booking</p>
-  <h1 class="font-serif font-normal text-4xl md:text-5xl text-dark-cocoa mb-6">Your trips in one place</h1>
-  <p class="text-dark-cocoa/85 mb-4">
-    Signed-in passengers will see upcoming and past trips here, open any ticket by its
-    booking reference, and cancel eligible bookings before the cut-off time.
-  </p>
-  {# Placeholder until the bookings and accounts apps have views. #}
-  <p class="rounded-xl border border-dashed border-dark-cocoa/30 p-5 text-sm text-dark-cocoa/75">
-    Booking management is not available yet. It opens once passenger accounts and bookings are built.
-  </p>
+<div class="max-w-3xl">
+  <p class="mb-3 text-xs uppercase tracking-[0.15em] text-dark-cocoa/70">Manage booking</p>
+  <h1 class="mb-4 font-serif text-4xl font-normal text-dark-cocoa md:text-5xl">Your trips in one place</h1>
+  <p class="mb-8 text-sm text-dark-cocoa/75">Find a ticket using its booking reference and passenger email address.</p>
+
+  <form method="post" class="mb-10 space-y-4 rounded-xl border border-dark-cocoa/20 p-5">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div>
+      <label for="{{ form.booking_reference.id_for_label }}" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Booking reference</label>
+      {{ form.booking_reference }}
+      {{ form.booking_reference.errors }}
+    </div>
+    <div>
+      <label for="{{ form.passenger_email.id_for_label }}" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Passenger email</label>
+      {{ form.passenger_email }}
+      {{ form.passenger_email.errors }}
+    </div>
+    <button type="submit" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-sm font-semibold hover:brightness-95">View ticket</button>
+  </form>
+
+  {% if user_bookings %}
+  <section>
+    <h2 class="mb-4 font-serif text-2xl">Your bookings</h2>
+    <ul class="space-y-3">
+      {% for booking in user_bookings %}
+      <li class="flex flex-col gap-3 rounded-xl border border-dark-cocoa/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="font-medium">{{ booking.schedule.route.origin }} → {{ booking.schedule.route.destination }}</p>
+          <p class="mt-1 text-sm text-dark-cocoa/70">{{ booking.schedule.departure_date|date:"D j M Y" }} · {{ booking.booking_reference }} · {{ booking.get_status_display }}</p>
+        </div>
+        <a href="{% url 'bookings:ticket' booking.booking_reference %}" class="rounded-lg border border-dark-cocoa px-4 py-2 text-center text-sm font-semibold hover:bg-pool-blue">Open ticket</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

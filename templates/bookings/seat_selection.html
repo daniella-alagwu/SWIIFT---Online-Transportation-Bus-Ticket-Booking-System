@@ -1,0 +1,121 @@
+{% extends "site_base.html" %}
+
+{% block title %}Choose seats | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="mb-8">
+  <p class="mb-3 text-xs uppercase tracking-[0.15em] text-dark-cocoa/70">Complete your booking</p>
+  <h1 class="font-serif text-4xl font-normal text-dark-cocoa md:text-5xl">Choose your seats</h1>
+  <p class="mt-3 text-sm text-dark-cocoa/75">{{ schedule.route.origin }} to {{ schedule.route.destination }} · {{ schedule.departure_date|date:"D j M Y" }} · {{ schedule.departure_time|time:"H:i" }}</p>
+</div>
+
+<form method="post" id="booking-form" class="grid gap-8 lg:grid-cols-[1fr_21rem]">
+  {% csrf_token %}
+  <div class="space-y-8">
+    <section class="rounded-xl border border-dark-cocoa/20 p-5 md:p-6">
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 class="font-serif text-2xl">Seat map</h2>
+          <p class="mt-1 text-sm text-dark-cocoa/70">Select up to {{ schedule.seats_left }} of the available seats.</p>
+        </div>
+        <div class="flex gap-4 text-xs text-dark-cocoa/70">
+          <span class="flex items-center gap-2"><i class="size-4 rounded border border-dark-cocoa bg-white"></i> Available</span>
+          <span class="flex items-center gap-2"><i class="size-4 rounded border border-dark-cocoa bg-dark-cocoa"></i> Unavailable</span>
+        </div>
+      </div>
+      <p class="mb-4 text-center text-xs uppercase tracking-[0.2em] text-dark-cocoa/55">Front of bus</p>
+      <div class="mx-auto grid max-w-xl grid-cols-4 gap-3 sm:gap-4">
+        {% for seat_number in seat_numbers %}
+        {% with seat_value=seat_number|stringformat:"s" %}
+        <label class="relative flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-dark-cocoa/40 text-sm font-semibold transition hover:border-dark-cocoa has-[:checked]:border-dark-cocoa has-[:checked]:bg-solar-yellow {% if seat_number in booked_seats %}cursor-not-allowed border-dark-cocoa/20 bg-dark-cocoa text-white opacity-50{% endif %}">
+          <input
+            type="checkbox"
+            name="seats"
+            value="{{ seat_number }}"
+            class="sr-only"
+            {% if seat_number in booked_seats %}disabled aria-label="Seat {{ seat_number }} unavailable"{% else %}aria-label="Seat {{ seat_number }}"{% endif %}
+            {% if seat_value in selected_seats %}checked{% endif %}
+          />
+          <span>{{ seat_number }}</span>
+        </label>
+        {% endwith %}
+        {% endfor %}
+      </div>
+      <p id="seat-limit-notice" class="mt-4 hidden text-sm text-red-700" role="status">You can only select as many seats as are currently available.</p>
+      {% if form.seats.errors %}<div class="mt-4 text-sm text-red-700" role="alert">{{ form.seats.errors }}</div>{% endif %}
+      {% if form.non_field_errors %}<div class="mt-4 text-sm text-red-700" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    </section>
+
+    <section class="rounded-xl border border-dark-cocoa/20 p-5 md:p-6">
+      <h2 class="mb-4 font-serif text-2xl">Passenger details</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="{{ form.passenger_name.id_for_label }}" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Passenger name</label>
+          {{ form.passenger_name }}
+          {{ form.passenger_name.errors }}
+        </div>
+        <div>
+          <label for="{{ form.passenger_email.id_for_label }}" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Email address</label>
+          {{ form.passenger_email }}
+          {{ form.passenger_email.errors }}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="h-fit rounded-xl border border-dark-cocoa/30 bg-pool-blue/30 p-5 lg:sticky lg:top-6">
+    <h2 class="font-serif text-2xl">Booking summary</h2>
+    <dl class="mt-5 space-y-3 text-sm">
+      <div class="flex justify-between gap-3"><dt class="text-dark-cocoa/65">Route</dt><dd class="text-right font-medium">{{ schedule.route.origin }} → {{ schedule.route.destination }}</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-dark-cocoa/65">Travel date</dt><dd class="text-right font-medium">{{ schedule.departure_date|date:"D j M Y" }}</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-dark-cocoa/65">Departure</dt><dd class="text-right font-medium">{{ schedule.departure_time|time:"H:i" }}</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-dark-cocoa/65">Bus</dt><dd class="text-right font-medium">{{ schedule.bus.name_or_plate }} · {{ schedule.bus.get_bus_type_display }}</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-dark-cocoa/65">Selected seats</dt><dd id="selected-seat-list" class="text-right font-medium">None</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-dark-cocoa/65">Number of seats</dt><dd id="selected-seat-count" class="font-medium">0</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-dark-cocoa/65">Price per seat</dt><dd>&#8358;{{ schedule.fare|floatformat:2 }}</dd></div>
+      <div class="flex justify-between gap-3 border-t border-dark-cocoa/20 pt-3"><dt class="font-semibold">Total payable</dt><dd class="font-semibold">&#8358;<span id="booking-total">0.00</span></dd></div>
+    </dl>
+    <p class="mt-4 text-xs leading-relaxed text-dark-cocoa/65">Payment is not collected online. Your booking total is payable separately.</p>
+    <button type="submit" class="mt-5 w-full rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-3 text-sm font-semibold hover:brightness-95">Confirm booking</button>
+  </aside>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var form = document.getElementById("booking-form");
+    var fare = Number("{{ schedule.fare }}");
+    var maxSeats = Number("{{ schedule.seats_left }}");
+    var total = document.getElementById("booking-total");
+    var count = document.getElementById("selected-seat-count");
+    var seatList = document.getElementById("selected-seat-list");
+    var limitNotice = document.getElementById("seat-limit-notice");
+
+    function updateSummary() {
+      var selectedInputs = Array.prototype.slice.call(
+        form.querySelectorAll('input[name="seats"]:checked')
+      );
+      if (selectedInputs.length > maxSeats) {
+        selectedInputs.slice(maxSeats).forEach(function (input) {
+          input.checked = false;
+        });
+        selectedInputs = selectedInputs.slice(0, maxSeats);
+        limitNotice.classList.remove("hidden");
+      } else {
+        limitNotice.classList.add("hidden");
+      }
+      var selected = selectedInputs.map(function (input) { return input.value; });
+      count.textContent = String(selected.length);
+      seatList.textContent = selected.length ? selected.join(", ") : "None";
+      total.textContent = (fare * selected.length).toLocaleString("en-NG", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    form.addEventListener("change", updateSummary);
+    updateSummary();
+  })();
+</script>
+{% endblock %}

@@ -1,19 +1,85 @@
+
 {% extends "site_base.html" %}
 
 {% block title %}About | SWIIFT{% endblock %}
 
 {% block page %}
-<div class="max-w-2xl">
-  <p class="text-xs uppercase tracking-[0.15em] text-dark-cocoa/70 mb-3">About</p>
-  <h1 class="font-serif font-normal text-4xl md:text-5xl text-dark-cocoa mb-6">SWIIFT by BASCODETECH</h1>
-  <p class="text-dark-cocoa/85 mb-4">
-    SWIIFT is the online bus ticket booking system for BASCODETECH. Passengers search routes
-    by origin, destination and travel date, see seat availability, and book with a unique
-    booking reference.
-  </p>
-  <p class="text-dark-cocoa/85">
-    BASCODETECH staff manage routes, buses, schedules and fares, and track bookings from
-    one dashboard.
-  </p>
-</div>
+
+<section class="max-w-5xl mx-auto py-8 md:py-12">
+
+  <!-- Hero / Who We Are -->
+  <div class="max-w-3xl mb-12">
+    <p class="text-xs uppercase tracking-[0.2em] text-dark-cocoa/70 mb-3">
+      ABOUT SWIIFT
+    </p>
+
+    <h1 class="font-serif text-4xl md:text-5xl text-dark-cocoa mb-5">
+      Making every journey easier.
+    </h1>
+
+    <p class="text-dark-cocoa/80 leading-relaxed text-base md:text-lg">
+      SWIIFT is an online bus transportation and ticket-booking platform
+      designed to make travelling simpler and more convenient. Passengers
+      can explore available trips, check seat availability and book their
+      journeys in one place.
+    </p>
+  </div>
+
+  <!-- Why Choose SWIIFT -->
+  <div class="mb-12">
+    <h2 class="font-serif text-2xl md:text-3xl text-dark-cocoa mb-6">
+      Why Choose SWIIFT?
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+      <div class="bg-[#B8E5EB]/40 rounded-xl p-5">
+        <h3 class="font-semibold text-dark-cocoa mb-2">
+          Easy Trip Search
+        </h3>
+        <p class="text-sm text-dark-cocoa/80 leading-relaxed">
+          Find available bus trips by selecting your departure,
+          destination and travel date.
+        </p>
+      </div>
+
+      <div class="bg-[#F7F5F0] rounded-xl p-5">
+        <h3 class="font-semibold text-dark-cocoa mb-2">
+          Convenient Booking
+        </h3>
+        <p class="text-sm text-dark-cocoa/80 leading-relaxed">
+          Choose your preferred seats and book your journey
+          with ease.
+        </p>
+      </div>
+
+      <div class="bg-[#FFD83D]/25 rounded-xl p-5">
+        <h3 class="font-semibold text-dark-cocoa mb-2">
+          Booking Confirmation
+        </h3>
+        <p class="text-sm text-dark-cocoa/80 leading-relaxed">
+          Get a unique booking reference and access your
+          booking details.
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Our Commitment -->
+  <div class="bg-[#B8E5EB] rounded-2xl p-6 md:p-8">
+    <h2 class="font-serif text-2xl md:text-3xl text-dark-cocoa mb-3">
+      Our Commitment
+    </h2>
+
+    <p class="text-dark-cocoa/85 leading-relaxed max-w-3xl">
+      At SWIIFT, we are committed to making bus travel easier to
+      plan and book. We aim to provide a simple, accessible and
+      reliable booking experience that puts passengers first.
+    </p>
+  </div>
+
+</section>
+
 {% endblock %}
+ 

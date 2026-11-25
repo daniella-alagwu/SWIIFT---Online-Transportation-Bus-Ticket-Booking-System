@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import BusForm, RouteForm, ScheduleForm
-from .models import Bus, Route, Schedule
+from .models import Bus, Route, Schedule, annotate_booked_seat_count
 from .permissions import admin_required
 
 
@@ -130,7 +130,9 @@ def bus_toggle(request, pk):
 
 @admin_required
 def schedule_list(request):
-    schedules = Schedule.objects.select_related("route", "bus").order_by(
+    schedules = annotate_booked_seat_count(
+        Schedule.objects.select_related("route", "bus")
+    ).order_by(
         "departure_date", "departure_time"
     )
     routes = Route.objects.order_by(Lower("origin"), Lower("destination"))

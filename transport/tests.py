@@ -93,6 +93,16 @@ class ScheduleModelTests(TestCase):
         with self.assertRaises(ValidationError):
             build_schedule().full_clean()
 
+    def test_unique_constraint_prevents_reusing_cancelled_schedule_slot(self):
+        existing = build_schedule()
+        existing.save()
+        existing.status = Schedule.Status.CANCELLED
+        existing.save(update_fields=["status"])
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                build_schedule().save()
+
     def test_inactive_route_is_rejected(self):
         route = Route.objects.create(origin="Kano", destination="Jos", is_active=False)
         with self.assertRaises(ValidationError):

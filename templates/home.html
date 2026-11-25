@@ -32,20 +32,19 @@
       <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
         <span class="sr-only">From</span>
-        <input name="origin" placeholder="From" autocomplete="off" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+        <input name="origin" placeholder="From" autocomplete="off" required class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
       </label>
 
       <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
         <span class="sr-only">To</span>
-        <input name="destination" placeholder="To" autocomplete="off" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+        <input name="destination" placeholder="To" autocomplete="off" required class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
       </label>
 
       <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
         <span class="sr-only">Date</span>
-        {# Shows "Date" until focused, then the browser date picker #}
-        <input name="date" type="text" placeholder="Date" onfocus="this.type='date'" onblur="if(!this.value){this.type='text'}" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+        <input name="date" type="date" required class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none" />
       </label>
 
       <button type="submit" class="inline-flex items-center justify-center gap-2 bg-solar-yellow text-dark-cocoa text-sm lg:text-[max(12px,1.1vw)] px-5 lg:px-[1.1vw] h-11 lg:h-[3vw] lg:min-h-9 rounded-lg hover:brightness-95 whitespace-nowrap">
@@ -57,8 +56,7 @@
 
   <div class="relative overflow-hidden">
     <div
-      class="relative w-[190%] sm:w-[130%] lg:w-full aspect-[1344/756] bg-cover bg-center"
-      style="background-image: url('{% static 'images/hero-bg.jpg' %}');"
+      class="home-hero-background relative w-[190%] sm:w-[130%] lg:w-full aspect-[1344/756] bg-cover bg-center"
     >
       <img
         src="{% static 'images/bus.png' %}"

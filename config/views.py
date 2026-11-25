@@ -1,19 +1,20 @@
-from django.db.models import Q
+from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.shortcuts import render
 from django.utils import timezone
 
-from transport.models import Route, Schedule
+from bookings.forms import TripSearchForm
+from transport.models import Route, Schedule, annotate_booked_seat_count
 from transport.permissions import is_admin_user
 
 
 def _upcoming_schedules():
     """Departures from today onwards, with route and bus loaded in one query."""
-    return (
-        Schedule.objects.select_related("route", "bus")
-        .filter(departure_date__gte=timezone.localdate())
-        .order_by("departure_date", "departure_time")
-    )
+    return annotate_booked_seat_count(
+        Schedule.objects.select_related("route", "bus").filter(
+            departure_date__gte=timezone.localdate()
+        )
+    ).order_by("departure_date", "departure_time")
 
 
 def home(request):
@@ -42,33 +43,56 @@ def routes(request):
 
 def schedules(request):
     """Upcoming departures. The landing page search form submits here."""
-    origin = request.GET.get("origin", "").strip()
-    destination = request.GET.get("destination", "").strip()
-    date = request.GET.get("date", "").strip()
-
-    schedule_qs = _upcoming_schedules().filter(route__is_active=True)
-    if origin:
-        schedule_qs = schedule_qs.filter(route__origin__icontains=origin)
-    if destination:
-        schedule_qs = schedule_qs.filter(route__destination__icontains=destination)
-    if date:
-        schedule_qs = schedule_qs.filter(departure_date=date)
-
-    now = timezone.now()
-    schedule_list = [s for s in schedule_qs if s.departure_datetime > now]
+    search_form = TripSearchForm(request.GET)
+    is_filtered = any(
+        request.GET.get(field, "").strip()
+        for field in ("origin", "destination", "date")
+    )
+    schedules = []
+    if search_form.is_valid():
+        cleaned = search_form.cleaned_data
+        today = timezone.localdate()
+        now = timezone.localtime()
+        schedule_qs = (
+            annotate_booked_seat_count(
+                Schedule.objects.select_related("route", "bus")
+            )
+            .filter(
+                route__is_active=True,
+                bus__is_active=True,
+                status=Schedule.Status.SCHEDULED,
+            )
+            .filter(
+                Q(departure_date__gt=today)
+                | Q(departure_date=today, departure_time__gt=now.time())
+            )
+            .filter(booked_seat_count__lt=F("bus__total_seats"))
+        )
+        if cleaned["origin"]:
+            schedule_qs = schedule_qs.filter(
+                route__origin__icontains=cleaned["origin"]
+            )
+        if cleaned["destination"]:
+            schedule_qs = schedule_qs.filter(
+                route__destination__icontains=cleaned["destination"]
+            )
+        if cleaned["date"]:
+            schedule_qs = schedule_qs.filter(
+                departure_date=cleaned["date"]
+            )
+        schedules = list(schedule_qs)
+        for schedule in schedules:
+            schedule.available_seats = schedule.seats_left
 
     context = {
-        "schedules": schedule_list,
-        "origin": origin,
-        "destination": destination,
-        "date": date,
-        "is_filtered": bool(origin or destination or date),
+        "schedules": schedules,
+        "search_form": search_form,
+        "origin": search_form["origin"].value() or "",
+        "destination": search_form["destination"].value() or "",
+        "date": search_form["date"].value() or "",
+        "is_filtered": is_filtered,
     }
     return render(request, "pages/schedules.html", context)
-
-
-def manage_booking(request):
-    return render(request, "pages/manage_booking.html")
 
 
 def about(request):
