@@ -1,0 +1,59 @@
+<header class="{% if overlay %}bg-transparent{% else %}border-b border-dark-cocoa/15 bg-pool-blue{% endif %}">
+  <nav class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <a href="{% url 'home' %}" class="font-serif text-2xl tracking-tight text-dark-cocoa">SWIIFT</a>
+
+    <div class="flex flex-wrap items-center gap-6">
+      <a href="{% url 'routes' %}" class="nav-link">Routes</a>
+      <a href="{% url 'schedules' %}" class="nav-link">Schedules</a>
+      <a href="{% url 'manage_booking' %}" class="nav-link">Manage Booking</a>
+
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'dashboard:home' %}" class="nav-link">Dashboard</a>
+        <a href="{% url 'accounts:profile' %}" class="nav-link">Profile</a>
+        <button
+          type="button"
+          onclick="document.getElementById('logout-confirm-modal').classList.remove('hidden')"
+          class="nav-button cursor-pointer"
+        >
+          Log out
+        </button>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="nav-link">Sign in</a>
+        <a href="{% url 'accounts:register' %}" class="nav-button">Register</a>
+      {% endif %}
+    </div>
+  </nav>
+</header>
+
+{% if request.user.is_authenticated %}
+<div
+  id="logout-confirm-modal"
+  class="fixed inset-0 z-50 hidden flex items-center justify-center bg-dark-cocoa/50 px-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="logout-modal-title"
+>
+  <div class="w-full max-w-sm rounded-xl border border-dark-cocoa bg-white p-6 text-center shadow-xl">
+    <h2 id="logout-modal-title" class="font-serif text-2xl text-dark-cocoa">Log out</h2>
+    <p class="mt-2 text-sm text-dark-cocoa/85">Are you sure you want to log out?</p>
+    <div class="mt-6 flex items-center justify-center gap-3">
+      <button
+        type="button"
+        onclick="document.getElementById('logout-confirm-modal').classList.add('hidden')"
+        class="w-full rounded-lg border border-dark-cocoa bg-white px-4 py-2 text-sm font-semibold text-dark-cocoa hover:bg-stone-50"
+      >
+        No
+      </button>
+      <form method="post" action="{% url 'accounts:logout' %}" data-inline-form class="w-full">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="w-full rounded-lg border border-dark-cocoa bg-solar-yellow px-4 py-2 text-sm font-semibold text-dark-cocoa hover:brightness-95"
+        >
+          Yes
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}

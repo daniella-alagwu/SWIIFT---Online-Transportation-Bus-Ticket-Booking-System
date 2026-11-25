@@ -4,6 +4,9 @@ from config import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("accounts/", include("accounts.urls")),
+    path("bookings/", include("bookings.urls")),
+    path("dashboard/", include("dashboard.urls")),
     path("manage/", include("transport.urls")),
     path("routes/", views.routes, name="routes"),
     path("schedules/", views.schedules, name="schedules"),

@@ -1,0 +1,28 @@
+<script>
+(function () {
+  var form = document.querySelector("[data-resend]");
+  if (!form) { return; }
+  var button = form.querySelector("[data-resend-button]");
+  var label = button.textContent;
+  var left = parseInt(form.getAttribute("data-wait"), 10) || 0;
+
+  function paint() {
+    if (left > 0) {
+      button.disabled = true;
+      button.textContent = "Resend code in " + left + "s";
+    } else {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+
+  paint();
+  if (left > 0) {
+    var timer = setInterval(function () {
+      left -= 1;
+      paint();
+      if (left <= 0) { clearInterval(timer); }
+    }, 1000);
+  }
+})();
+</script>

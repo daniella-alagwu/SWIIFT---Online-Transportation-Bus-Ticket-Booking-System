@@ -1,0 +1,30 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block auth_title %}Create account{% endblock %}
+{% block heading %}Create your account{% endblock %}
+{% block subheading %}Book seats, track trips and manage tickets. We will email you a code to confirm your address.{% endblock %}
+
+{% block card %}
+<form method="post" class="space-y-4" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="rounded-lg border border-dark-cocoa bg-pool-blue px-4 py-3 text-sm font-semibold">
+    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% for field in form %}
+    {% include "accounts/partials/field.html" with field=field %}
+  {% endfor %}
+
+  <button type="submit" class="w-full rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-sm font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95">
+    Create account
+  </button>
+</form>
+{% endblock %}
+
+{% block below_card %}
+Already have an account?
+<a href="{% url 'accounts:login' %}" class="font-semibold underline underline-offset-4 hover:no-underline">Sign in</a>
+{% endblock %}
