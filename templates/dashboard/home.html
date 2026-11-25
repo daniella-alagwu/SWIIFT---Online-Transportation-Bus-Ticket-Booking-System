@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | SWIIFT{% endblock %}
+
+{% block content %}
+{% include "partials/site_header.html" %}
+
+<main class="mx-auto max-w-5xl px-4 py-10 sm:py-14">
+  <p class="mb-2 text-xs uppercase tracking-[0.15em] text-dark-cocoa/75">Passenger Dashboard</p>
+  <h1 class="mb-2 font-serif text-4xl text-dark-cocoa">Hello, {{ request.user.first_name|default:request.user.username }}</h1>
+  <p class="mb-8 text-sm text-dark-cocoa/80">Manage your upcoming bus trips, tickets, and account details.</p>
+
+  <div class="grid gap-5 sm:grid-cols-3">
+    <a href="{% url 'schedules' %}" class="rounded-xl border border-dark-cocoa bg-white p-6 transition hover:bg-solar-yellow/20">
+      <h2 class="font-serif text-2xl text-dark-cocoa">Book a Trip</h2>
+      <p class="mt-2 text-sm text-dark-cocoa/75">Browse schedules and reserve your seat.</p>
+    </a>
+    <a href="{% url 'manage_booking' %}" class="rounded-xl border border-dark-cocoa bg-white p-6 transition hover:bg-solar-yellow/20">
+      <h2 class="font-serif text-2xl text-dark-cocoa">My Bookings</h2>
+      <p class="mt-2 text-sm text-dark-cocoa/75">View or manage your active bus tickets.</p>
+    </a>
+    <a href="{% url 'accounts:profile' %}" class="rounded-xl border border-dark-cocoa bg-white p-6 transition hover:bg-solar-yellow/20">
+      <h2 class="font-serif text-2xl text-dark-cocoa">My Profile</h2>
+      <p class="mt-2 text-sm text-dark-cocoa/75">Update your name, phone number, or email info.</p>
+    </a>
+  </div>
+</main>
+{% endblock %}

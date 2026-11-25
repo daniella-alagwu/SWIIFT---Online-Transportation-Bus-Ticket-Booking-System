@@ -1,0 +1,29 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block auth_title %}Verify reset code{% endblock %}
+{% block heading %}Verify your code{% endblock %}
+{% block subheading %}We sent a code to <strong>{{ masked_email }}</strong>. Enter it below to continue.{% endblock %}
+
+{% block card %}
+<form method="post" class="space-y-4" novalidate>
+  {% csrf_token %}
+  {% include "accounts/partials/field.html" with field=form.code %}
+  <button type="submit" class="w-full rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-sm font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95">
+    Verify code
+  </button>
+</form>
+
+<form method="post" action="{% url 'accounts:resend_otp' 'reset' %}" class="mt-5 border-t border-dark-cocoa/15 pt-4 text-center text-sm" data-resend data-wait="{{ resend_wait }}">
+  {% csrf_token %}
+  <span>Did not get the code?</span>
+  <button type="submit" data-resend-button class="font-semibold underline underline-offset-4 disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60">Resend code</button>
+</form>
+{% endblock %}
+
+{% block below_card %}
+<a href="{% url 'accounts:forgot_password' %}" class="font-semibold underline underline-offset-4 hover:no-underline">Use a different email</a>
+{% endblock %}
+
+{% block extra_js %}
+{% include "accounts/partials/resend_script.html" %}
+{% endblock %}

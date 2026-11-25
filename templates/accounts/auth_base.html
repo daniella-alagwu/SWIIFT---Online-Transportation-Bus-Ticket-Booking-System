@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{% block auth_title %}Account{% endblock %} | SWIIFT{% endblock %}
+
+{% block content %}
+{% include "partials/site_header.html" %}
+
+<main class="flex min-h-[calc(100vh-5rem)] items-center justify-center px-4 py-10">
+  <div class="mx-auto w-full max-w-md">
+    <p class="mb-2 text-center text-xs uppercase tracking-[0.15em] text-dark-cocoa/80">BASCODETECH Transportation System</p>
+    <h1 class="mb-2 text-center font-serif text-4xl text-dark-cocoa sm:text-5xl">{% block heading %}{% endblock %}</h1>
+    <p class="mb-6 text-center text-sm text-dark-cocoa/85">{% block subheading %}{% endblock %}</p>
+
+    <div class="rounded-xl border border-dark-cocoa bg-white p-5 shadow-sm sm:p-7">
+      {% block card %}{% endblock %}
+    </div>
+
+    <div class="mt-5 text-center text-sm">
+      {% block below_card %}{% endblock %}
+    </div>
+  </div>
+</main>
+{% endblock %}

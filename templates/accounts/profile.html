@@ -1,0 +1,21 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block auth_title %}My Profile{% endblock %}
+{% block heading %}Your Profile{% endblock %}
+{% block subheading %}Signed in as <strong>{{ request.user.email }}</strong>{% endblock %}
+
+{% block card %}
+<form method="post" class="space-y-4" novalidate>
+  {% csrf_token %}
+  {% for field in form %}
+    {% include "accounts/partials/field.html" with field=field %}
+  {% endfor %}
+  <button type="submit" class="w-full rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-sm font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95">
+    Save changes
+  </button>
+</form>
+{% endblock %}
+
+{% block below_card %}
+<a href="{% url 'dashboard:home' %}" class="font-semibold underline underline-offset-4 hover:no-underline">Back to Dashboard</a>
+{% endblock %}

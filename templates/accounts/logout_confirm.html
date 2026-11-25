@@ -1,0 +1,32 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block auth_title %}Log out{% endblock %}
+{% block heading %}{% endblock %}
+{% block subheading %}{% endblock %}
+
+{% block card %}
+<div style="max-width: 310px; margin: 0 auto; padding: 0.5rem 0;" class="text-center">
+  <p style="font-size: 0.95rem; line-height: 1.5;" class="font-semibold text-dark-cocoa">
+    Are you sure you want to log out?
+  </p>
+  <div style="margin-top: 1.25rem; display: flex; align-items: center; justify-content: center; gap: 0.75rem;">
+    <form method="post" action="{% url 'accounts:logout' %}" data-inline-form style="flex: 1; margin: 0;">
+      {% csrf_token %}
+      <button
+        type="submit"
+        style="width: 100%; padding: 0.5rem 1rem;"
+        class="cursor-pointer rounded-lg border border-dark-cocoa bg-solar-yellow text-sm font-semibold text-dark-cocoa hover:brightness-95"
+      >
+        Yes
+      </button>
+    </form>
+    <a
+      href="{% url 'dashboard:home' %}"
+      style="flex: 1; padding: 0.5rem 1rem;"
+      class="rounded-lg border border-dark-cocoa bg-white text-center text-sm font-semibold text-dark-cocoa hover:bg-stone-50"
+    >
+      No
+    </a>
+  </div>
+</div>
+{% endblock %}

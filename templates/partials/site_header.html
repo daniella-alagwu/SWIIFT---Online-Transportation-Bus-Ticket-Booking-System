@@ -1,38 +1,26 @@
-{% load static %}
-{# Site header. Pass overlay=True on the landing page so it sits on the hero image. #}
-{% with current=request.resolver_match.url_name %}
-<header class="{% if overlay %}px-6 lg:px-[5.2vw]{% else %}bg-white px-6{% endif %}">
-  <div class="{% if not overlay %}max-w-7xl mx-auto {% endif %}flex items-center justify-between gap-6 py-5 {% if overlay %}lg:py-0 lg:h-[6.8vw] lg:min-h-[72px]{% endif %}">
-    <a href="{% url 'home' %}" class="shrink-0" aria-label="SWIIFT home">
-      <img src="{% static 'images/logo.svg' %}" alt="SWIIFT" width="132" height="40" class="h-9 w-auto {% if overlay %}lg:h-[2.9vw] lg:min-h-9{% endif %}" />
-    </a>
+<header class="{% if overlay %}bg-transparent{% else %}border-b border-dark-cocoa/15 bg-pool-blue{% endif %}">
+  <nav class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+    <a href="{% url 'home' %}" class="font-serif text-2xl tracking-tight text-dark-cocoa">SWIIFT</a>
 
-    {# All links on the right #}
-    <div class="flex items-center gap-8">
-      <nav class="hidden md:flex items-center gap-8" aria-label="Primary">
-        <a href="{% url 'routes' %}" class="nav-link" {% if current == 'routes' %}aria-current="page"{% endif %}>Routes</a>
-        <a href="{% url 'schedules' %}" class="nav-link" {% if current == 'schedules' %}aria-current="page"{% endif %}>Schedules</a>
-        <a href="{% url 'manage_booking' %}" class="nav-link" {% if current == 'manage_booking' %}aria-current="page"{% endif %}>Manage Booking</a>
-        <a href="{% url 'about' %}" class="nav-link" {% if current == 'about' %}aria-current="page"{% endif %}>About</a>
-      </nav>
+    <div class="flex flex-wrap items-center gap-6">
+      <a href="{% url 'routes' %}" class="nav-link">Routes</a>
+      <a href="{% url 'schedules' %}" class="nav-link">Schedules</a>
+      <a href="{% url 'manage_booking' %}" class="nav-link">Manage Booking</a>
 
-      {% if user.is_authenticated %}
-        <a href="{% url 'transport:route_list' %}" class="nav-link">Admin</a>
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'dashboard:home' %}" class="nav-link">Dashboard</a>
+        <a href="{% url 'accounts:profile' %}" class="nav-link">Profile</a>
+        <button
+          type="button"
+          onclick="document.getElementById('logout-confirm-modal').style.display='flex'"
+          class="nav-button cursor-pointer"
+        >
+          Log out
+        </button>
       {% else %}
-        {# Only the Django admin login exists for now. Swap for the accounts login page when it is built. #}
-        <a href="/admin/login/?next={{ request.path|urlencode }}" class="nav-link">Sign In</a>
+        <a href="{% url 'accounts:login' %}" class="nav-link">Sign in</a>
+        <a href="{% url 'accounts:register' %}" class="nav-button">Register</a>
       {% endif %}
-      {# No registration page yet. Point this at the accounts register view when it exists. #}
-      <a href="#" class="nav-button">Register</a>
     </div>
-  </div>
-
-  {# Small screens: same links under the bar, aligned right #}
-  <nav class="md:hidden flex flex-wrap justify-end gap-x-6 gap-y-2 pb-4 {% if not overlay %}max-w-7xl mx-auto{% endif %}" aria-label="Primary mobile">
-    <a href="{% url 'routes' %}" class="nav-link" {% if current == 'routes' %}aria-current="page"{% endif %}>Routes</a>
-    <a href="{% url 'schedules' %}" class="nav-link" {% if current == 'schedules' %}aria-current="page"{% endif %}>Schedules</a>
-    <a href="{% url 'manage_booking' %}" class="nav-link" {% if current == 'manage_booking' %}aria-current="page"{% endif %}>Manage Booking</a>
-    <a href="{% url 'about' %}" class="nav-link" {% if current == 'about' %}aria-current="page"{% endif %}>About</a>
   </nav>
 </header>
-{% endwith %}
