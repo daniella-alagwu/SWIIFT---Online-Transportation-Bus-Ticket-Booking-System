@@ -1,5 +1,13 @@
-{# One booking. Expects `b` with status_key and status_label set by bookings.queries. #}
-<li class="grid gap-3 p-4 sm:p-5 md:grid-cols-[1fr_auto] md:items-center md:gap-6">
+<li
+  class="booking-row grid gap-3 p-4 sm:p-5 md:grid-cols-[1fr_auto] md:items-center md:gap-6"
+  data-origin="{{ b.schedule.route.origin|lower }}"
+  data-destination="{{ b.schedule.route.destination|lower }}"
+  data-route="{{ b.schedule.route.origin|lower }} {{ b.schedule.route.destination|lower }}"
+  data-reference="{{ b.reference|lower }}"
+  data-bustype="{{ b.schedule.bus.get_bus_type_display|lower }}"
+  data-busplate="{{ b.schedule.bus.name_or_plate|lower }}"
+  data-status="{{ b.status_key }}"
+>
   <div class="min-w-0">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <p class="font-serif text-lg leading-snug text-dark-cocoa">
@@ -26,7 +34,7 @@
     </div>
     <div>
       <p class="text-xs text-dark-cocoa/50">Total</p>
-      <p class="font-serif text-lg text-dark-cocoa">&#8358;{{ b.total_amount|floatformat:"0g" }}</p>
+      <p class="font-serif text-lg text-dark-cocoa">₦{{ b.total_amount|floatformat:"0g" }}</p>
     </div>
     {% if b.status_key != "cancelled" %}
     <a href="{% url 'bookings:ticket' b.reference %}" class="inline-flex items-center gap-1.5 rounded-md border border-dark-cocoa/25 px-3 py-2 text-sm text-dark-cocoa transition hover:border-dark-cocoa">

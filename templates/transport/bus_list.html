@@ -17,7 +17,7 @@
   <div class="md:col-span-2">
     <label for="q" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Search</label>
     <input id="q" name="q" type="text" value="{{ query }}" autocomplete="off" placeholder="Name or plate number" class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
-    <p class="mt-1 text-xs text-dark-cocoa/70">Type to search. Press Enter for an exact match.</p>
+    <p class="mt-1 text-xs text-dark-cocoa/70">Type to search. Full word/phrase or Enter shows exact match.</p>
   </div>
   <div>
     <label for="status" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Status</label>
@@ -111,17 +111,23 @@
   var exactMode = false;
   var noticeTimer = null;
 
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
   function apply(delay) {
     var term = input.value.trim().toLowerCase();
     var status = statusSelect.value;
     var type = typeSelect.value;
     var visible = 0;
+    var exactRegex = term ? new RegExp("(^|[\\s\\(\\)])" + escapeRegex(term) + "($|[\\s\\(\\)])", "i") : null;
+    var anyExact = term ? rows.some(function (r) { return exactRegex.test(r.dataset.name); }) : false;
 
     rows.forEach(function (row) {
       var name = row.dataset.name;
       var textMatch = true;
       if (term) {
-        textMatch = exactMode ? name === term : name.indexOf(term) !== -1;
+        textMatch = (exactMode || anyExact) ? exactRegex.test(name) : name.indexOf(term) !== -1;
       }
       var statusMatch = !status || row.dataset.status === status;
       var typeMatch = !type || row.dataset.type === type;
