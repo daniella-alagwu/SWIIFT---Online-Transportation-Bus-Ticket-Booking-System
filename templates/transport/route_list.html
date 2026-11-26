@@ -17,7 +17,7 @@
   <div class="md:col-span-2">
     <label for="q" class="block text-xs font-semibold uppercase tracking-wide mb-1">Search</label>
     <input id="q" name="q" type="text" value="{{ query }}" autocomplete="off" placeholder="Origin or destination" class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
-    <p class="text-xs text-dark-cocoa/70 mt-1">Type to search. Press Enter for an exact match.</p>
+    <p class="text-xs text-dark-cocoa/70 mt-1">Type to search. Full word/phrase or Enter shows exact match.</p>
   </div>
   <div>
     <label for="status" class="block text-xs font-semibold uppercase tracking-wide mb-1">Status</label>
@@ -43,7 +43,7 @@
     </thead>
     <tbody>
       {% for route in routes %}
-      <tr class="route-row border-b border-dark-cocoa/20" data-origin="{{ route.origin|lower }}" data-destination="{{ route.destination|lower }}" data-status="{% if route.is_active %}active{% else %}inactive{% endif %}">
+      <tr class="route-row border-b border-dark-cocoa/20" data-origin="{{ route.origin|lower }}" data-destination="{{ route.destination|lower }}" data-route="{{ route.origin|lower }} {{ route.destination|lower }}" data-pair="{{ route.origin|lower }} to {{ route.destination|lower }}" data-status="{% if route.is_active %}active{% else %}inactive{% endif %}">
         <td class="px-4 py-3 font-medium">{{ route.origin }}</td>
         <td class="px-4 py-3 font-medium">{{ route.destination }}</td>
         <td class="px-4 py-3">{{ route.duration_estimate|default:"-" }}</td>
@@ -87,19 +87,35 @@
   var exactMode = false;
   var noticeTimer = null;
 
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
   function apply(delay) {
     var term = input.value.trim().toLowerCase();
     var status = select.value;
     var visible = 0;
+    var exactRegex = term ? new RegExp("(^|\\s)" + escapeRegex(term) + "($|\\s)", "i") : null;
+    var anyExact = false;
+
+    if (term) {
+      anyExact = rows.some(function (row) {
+        return exactRegex.test(row.dataset.origin) ||
+          exactRegex.test(row.dataset.destination) ||
+          exactRegex.test(row.dataset.route) ||
+          exactRegex.test(row.dataset.pair);
+      });
+    }
 
     rows.forEach(function (row) {
-      var origin = row.dataset.origin;
-      var destination = row.dataset.destination;
+      var fields = [row.dataset.origin, row.dataset.destination, row.dataset.route, row.dataset.pair];
       var textMatch = true;
       if (term) {
-        textMatch = exactMode
-          ? origin === term || destination === term
-          : origin.indexOf(term) !== -1 || destination.indexOf(term) !== -1;
+        if (exactMode || anyExact) {
+          textMatch = fields.some(function (val) { return exactRegex.test(val); });
+        } else {
+          textMatch = fields.some(function (val) { return val.indexOf(term) !== -1; });
+        }
       }
       var statusMatch = !status || row.dataset.status === status;
       var show = textMatch && statusMatch;

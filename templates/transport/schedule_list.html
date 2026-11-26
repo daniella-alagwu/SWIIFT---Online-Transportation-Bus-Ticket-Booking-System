@@ -13,7 +13,12 @@
   </a>
 </div>
 
-<form id="schedule-filter" method="get" class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-dark-cocoa bg-white p-4 md:grid-cols-4">
+<form id="schedule-filter" method="get" class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-dark-cocoa bg-white p-4 md:grid-cols-6">
+  <div class="md:col-span-2">
+    <label for="q" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Search</label>
+    <input id="q" type="text" autocomplete="off" placeholder="City, route, or bus" class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
+    <p class="mt-1 text-xs text-dark-cocoa/70">Type to search. Full word/phrase or Enter shows exact match.</p>
+  </div>
   <div>
     <label for="date" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Date</label>
     <input id="date" type="date" class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow" />
@@ -37,7 +42,7 @@
     </select>
   </div>
   <div class="flex items-end">
-    <button type="button" id="clear-filters" class="w-full rounded-lg border border-dark-cocoa px-4 py-2 text-sm font-semibold transition hover:bg-solar-yellow">Clear filters</button>
+    <button type="button" id="clear-filters" class="w-full cursor-pointer rounded-lg border border-dark-cocoa px-4 py-2 text-sm font-semibold transition hover:bg-solar-yellow">Clear filters</button>
   </div>
 </form>
 
@@ -56,7 +61,16 @@
     </thead>
     <tbody class="block lg:table-row-group">
       {% for schedule in schedules %}
-      <tr class="schedule-row block border-b border-dark-cocoa/20 p-4 lg:table-row lg:p-0" data-date="{{ schedule.departure_date|date:'Y-m-d' }}" data-route="{{ schedule.route_id }}" data-status="{% if schedule.status == 'CANCELLED' %}cancelled{% elif schedule.has_departed %}departed{% else %}scheduled{% endif %}">
+      <tr
+        class="schedule-row block border-b border-dark-cocoa/20 p-4 lg:table-row lg:p-0"
+        data-origin="{{ schedule.route.origin|lower }}"
+        data-destination="{{ schedule.route.destination|lower }}"
+        data-routetext="{{ schedule.route|lower }}"
+        data-bus="{{ schedule.bus.name_or_plate|lower }}"
+        data-date="{{ schedule.departure_date|date:'Y-m-d' }}"
+        data-route="{{ schedule.route_id }}"
+        data-status="{% if schedule.status == 'CANCELLED' %}cancelled{% elif schedule.has_departed %}departed{% else %}scheduled{% endif %}"
+      >
         <td class="flex items-center justify-between gap-4 py-1 font-medium lg:table-cell lg:px-4 lg:py-3">
           <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Route</span>
           <span>{{ schedule.route }}</span>
@@ -94,17 +108,16 @@
         </td>
         <td class="flex items-center justify-between gap-4 pt-3 lg:table-cell lg:px-4 lg:py-3">
           <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Actions</span>
-          {% if schedule.status == "SCHEDULED" and not schedule.has_departed %}
-          <div class="flex items-center gap-3">
-            <a href="{% url 'transport:schedule_edit' schedule.pk %}" class="rounded-lg border border-dark-cocoa px-4 py-2 text-xs font-semibold transition hover:bg-solar-yellow">Edit</a>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'transport:schedule_manifest' schedule.pk %}" class="rounded-lg border border-dark-cocoa px-3 py-2 text-xs font-semibold transition hover:bg-solar-yellow">Manifest</a>
+            {% if schedule.status == "SCHEDULED" and not schedule.has_departed %}
+            <a href="{% url 'transport:schedule_edit' schedule.pk %}" class="rounded-lg border border-dark-cocoa px-3 py-2 text-xs font-semibold transition hover:bg-solar-yellow">Edit</a>
             <form method="post" action="{% url 'transport:schedule_cancel' schedule.pk %}" onsubmit="return confirm('Cancel this schedule?');">
               {% csrf_token %}
-              <button type="submit" class="rounded-lg border border-red-700 bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700">Cancel</button>
+              <button type="submit" class="cursor-pointer rounded-lg border border-red-700 bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700">Cancel</button>
             </form>
+            {% endif %}
           </div>
-          {% else %}
-          <span class="text-dark-cocoa/60">-</span>
-          {% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -117,6 +130,7 @@
 
 <script>
 (function () {
+  var qInput = document.getElementById("q");
   var dateInput = document.getElementById("date");
   var routeSelect = document.getElementById("route");
   var stateSelect = document.getElementById("state");
@@ -124,16 +138,43 @@
   var form = document.getElementById("schedule-filter");
   var emptyRow = document.getElementById("empty-row");
   var rows = Array.prototype.slice.call(document.querySelectorAll(".schedule-row"));
+  var exactMode = false;
   var noticeTimer = null;
 
-  function apply() {
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function apply(delay) {
+    var term = qInput.value.trim().toLowerCase();
     var date = dateInput.value;
     var route = routeSelect.value;
     var state = stateSelect.value;
     var visible = 0;
+    var exactRegex = term ? new RegExp("(^|[\\s\\(\\)])" + escapeRegex(term) + "($|[\\s\\(\\)])", "i") : null;
+    var anyExact = false;
+
+    if (term) {
+      anyExact = rows.some(function (row) {
+        return exactRegex.test(row.dataset.origin) ||
+          exactRegex.test(row.dataset.destination) ||
+          exactRegex.test(row.dataset.routetext) ||
+          exactRegex.test(row.dataset.bus);
+      });
+    }
 
     rows.forEach(function (row) {
+      var fields = [row.dataset.origin, row.dataset.destination, row.dataset.routetext, row.dataset.bus];
+      var textMatch = true;
+      if (term) {
+        if (exactMode || anyExact) {
+          textMatch = fields.some(function (val) { return exactRegex.test(val); });
+        } else {
+          textMatch = fields.some(function (val) { return val.indexOf(term) !== -1; });
+        }
+      }
       var show =
+        textMatch &&
         (!date || row.dataset.date === date) &&
         (!route || row.dataset.route === route) &&
         (!state || row.dataset.status === state);
@@ -142,28 +183,43 @@
     });
 
     emptyRow.style.display = visible === 0 ? "" : "none";
-
     clearTimeout(noticeTimer);
-    if (visible === 0 && (date || route || state) && window.showToast) {
+    if (visible === 0 && (term || date || route || state) && window.showToast) {
       noticeTimer = setTimeout(function () {
-        showToast("No schedules match your filters", "error", "search");
-      }, 200);
+        showToast("No schedules found", "error", "search");
+      }, delay);
     }
   }
 
-  dateInput.addEventListener("input", apply);
-  dateInput.addEventListener("change", apply);
-  routeSelect.addEventListener("change", apply);
-  stateSelect.addEventListener("change", apply);
+  qInput.addEventListener("input", function () {
+    exactMode = false;
+    apply(400);
+  });
+
+  qInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      exactMode = true;
+      apply(0);
+    }
+  });
+
+  dateInput.addEventListener("change", function () { apply(0); });
+  routeSelect.addEventListener("change", function () { apply(0); });
+  stateSelect.addEventListener("change", function () { apply(0); });
+
   clearButton.addEventListener("click", function () {
+    qInput.value = "";
     dateInput.value = "";
     routeSelect.value = "";
     stateSelect.value = "";
-    apply();
+    exactMode = false;
+    apply(0);
   });
+
   form.addEventListener("submit", function (event) { event.preventDefault(); });
 
-  apply();
+  apply(0);
 })();
 </script>
 {% endblock %}

@@ -3,7 +3,7 @@
 {% block title %}My bookings | SWIIFT{% endblock %}
 
 {% block dash %}
-<div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
   <div>
     <h1 class="font-serif text-3xl leading-tight text-dark-cocoa sm:text-4xl">My bookings</h1>
     <p class="mt-1 text-[15px] text-dark-cocoa/65">Show the booking reference when you board.</p>
@@ -14,12 +14,38 @@
   </a>
 </div>
 
+<form id="passenger-bookings-filter" method="get" data-inline-form class="mb-8 grid grid-cols-1 gap-3 rounded-lg border border-dark-cocoa/15 bg-stone-50/60 p-4 sm:grid-cols-3">
+  <div class="sm:col-span-2">
+    <label for="booking-q" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70">Search bookings</label>
+    <input
+      id="booking-q"
+      type="text"
+      autocomplete="off"
+      placeholder="Destination, origin, reference, or bus type"
+      class="w-full rounded-md border border-dark-cocoa/25 bg-white px-3 py-2 text-sm text-dark-cocoa focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
+    />
+  </div>
+  <div>
+    <label for="booking-status" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70">Status</label>
+    <select
+      id="booking-status"
+      class="w-full rounded-md border border-dark-cocoa/25 bg-white px-3 py-2 text-sm text-dark-cocoa focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
+    >
+      <option value="">All bookings</option>
+      <option value="upcoming">Upcoming</option>
+      <option value="completed">Completed</option>
+      <option value="cancelled">Cancelled</option>
+    </select>
+  </div>
+</form>
+
 <section class="mb-10" aria-labelledby="upcoming-title">
-  <h2 id="upcoming-title" class="mb-3 font-serif text-xl text-dark-cocoa">Upcoming <span class="text-dark-cocoa/45">({{ upcoming|length }})</span></h2>
+  <h2 id="upcoming-title" class="mb-3 font-serif text-xl text-dark-cocoa">Upcoming <span id="upcoming-count" class="text-dark-cocoa/45">({{ upcoming|length }})</span></h2>
   {% if upcoming %}
-  <ul class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
+  <ul id="upcoming-list" class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
     {% for b in upcoming %}{% include "bookings/partials/booking_row.html" %}{% endfor %}
   </ul>
+  <p id="upcoming-empty-search" class="hidden rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-8 text-center text-dark-cocoa/70">No matching upcoming bookings.</p>
   {% else %}
   <div class="rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-10 text-center">
     <p class="text-dark-cocoa/70">No upcoming trips.</p>
@@ -29,13 +55,105 @@
 </section>
 
 <section aria-labelledby="past-title">
-  <h2 id="past-title" class="mb-3 font-serif text-xl text-dark-cocoa">Past and cancelled <span class="text-dark-cocoa/45">({{ past|length }})</span></h2>
+  <h2 id="past-title" class="mb-3 font-serif text-xl text-dark-cocoa">Past and cancelled <span id="past-count" class="text-dark-cocoa/45">({{ past|length }})</span></h2>
   {% if past %}
-  <ul class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
+  <ul id="past-list" class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
     {% for b in past %}{% include "bookings/partials/booking_row.html" %}{% endfor %}
   </ul>
+  <p id="past-empty-search" class="hidden rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-8 text-center text-dark-cocoa/60">No matching past or cancelled bookings.</p>
   {% else %}
   <p class="rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-8 text-center text-dark-cocoa/60">Nothing here yet.</p>
   {% endif %}
 </section>
+
+<script>
+(function () {
+  var input = document.getElementById("booking-q");
+  var statusSelect = document.getElementById("booking-status");
+  var form = document.getElementById("passenger-bookings-filter");
+  var exactMode = false;
+
+  function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function matchesTerm(fields, term, forceExact) {
+    if (!term) {
+      return true;
+    }
+    var exactRegex = new RegExp("(^|\\s)" + escapeRegex(term) + "($|\\s)", "i");
+    var hasExactMatch = fields.some(function (val) {
+      return exactRegex.test(val);
+    });
+    if (forceExact || hasExactMatch) {
+      return hasExactMatch;
+    }
+    return fields.some(function (val) {
+      return val.indexOf(term) !== -1;
+    });
+  }
+
+  function filterSection(listId, emptyId, countId, term, statusVal) {
+    var list = document.getElementById(listId);
+    if (!list) {
+      return;
+    }
+    var rows = Array.prototype.slice.call(list.querySelectorAll(".booking-row"));
+    var visible = 0;
+
+    rows.forEach(function (row) {
+      var fields = [
+        row.dataset.origin || "",
+        row.dataset.destination || "",
+        row.dataset.route || "",
+        row.dataset.reference || "",
+        row.dataset.bustype || "",
+        row.dataset.busplate || ""
+      ];
+      var textOk = matchesTerm(fields, term, exactMode);
+      var statusOk = !statusVal || row.dataset.status === statusVal;
+      var show = textOk && statusOk;
+      row.classList.toggle("hidden", !show);
+      if (show) {
+        visible += 1;
+      }
+    });
+
+    var countEl = document.getElementById(countId);
+    if (countEl) {
+      countEl.textContent = "(" + visible + ")";
+    }
+    var emptyEl = document.getElementById(emptyId);
+    if (emptyEl) {
+      emptyEl.classList.toggle("hidden", visible !== 0);
+    }
+    list.classList.toggle("hidden", visible === 0);
+  }
+
+  function apply() {
+    var term = input.value.trim().toLowerCase();
+    var statusVal = statusSelect.value;
+    filterSection("upcoming-list", "upcoming-empty-search", "upcoming-count", term, statusVal);
+    filterSection("past-list", "past-empty-search", "past-count", term, statusVal);
+  }
+
+  input.addEventListener("input", function () {
+    exactMode = false;
+    apply();
+  });
+
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      exactMode = true;
+      apply();
+    }
+  });
+
+  statusSelect.addEventListener("change", apply);
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+  });
+})();
+</script>
 {% endblock %}
