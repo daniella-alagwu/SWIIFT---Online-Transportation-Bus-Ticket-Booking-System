@@ -1,0 +1,208 @@
+{% extends "transport/base_admin.html" %}
+
+{% block title %}Users | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="mb-6 flex items-end justify-between">
+  <div>
+    <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">Administration</p>
+    <h1 class="font-serif text-4xl font-semibold text-dark-cocoa">Users</h1>
+  </div>
+</div>
+
+<form id="user-filter" method="get" data-inline-form class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-dark-cocoa bg-white p-4 md:grid-cols-4">
+  <div class="md:col-span-2">
+    <label for="q" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Search</label>
+    <input
+      id="q"
+      name="q"
+      type="text"
+      value="{{ query }}"
+      autocomplete="off"
+      placeholder="Name, email, or phone"
+      class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
+    />
+    <p class="mt-1 text-xs text-dark-cocoa/70">Type to search. Press Enter for an exact match.</p>
+  </div>
+  <div>
+    <label for="status" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Status</label>
+    <select
+      id="status"
+      name="status"
+      class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
+    >
+      <option value="">All statuses</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+      <option value="suspended" {% if status == "suspended" %}selected{% endif %}>Suspended</option>
+    </select>
+  </div>
+  <div>
+    <label for="role" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Role</label>
+    <select
+      id="role"
+      name="role"
+      class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
+    >
+      <option value="">All roles</option>
+      <option value="passenger" {% if role == "passenger" %}selected{% endif %}>Passengers</option>
+      <option value="admin" {% if role == "admin" %}selected{% endif %}>Admins</option>
+    </select>
+  </div>
+</form>
+
+<div class="overflow-x-auto rounded-xl border border-dark-cocoa bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-dark-cocoa text-xs uppercase tracking-wide">
+      <tr>
+        <th class="px-4 py-3">Name</th>
+        <th class="px-4 py-3">Email</th>
+        <th class="px-4 py-3">Phone</th>
+        <th class="px-4 py-3">Role</th>
+        <th class="px-4 py-3">Verified</th>
+        <th class="px-4 py-3">Bookings</th>
+        <th class="px-4 py-3">Status</th>
+        <th class="px-4 py-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in user_rows %}
+      <tr
+        class="user-row border-b border-dark-cocoa/20"
+        data-name="{{ row.obj.get_full_name|default:row.obj.username|lower }}"
+        data-username="{{ row.obj.username|lower }}"
+        data-email="{{ row.obj.email|lower }}"
+        data-phone="{{ row.phone|lower }}"
+        data-status="{% if row.obj.is_active %}active{% else %}suspended{% endif %}"
+        data-role="{% if row.is_admin %}admin{% else %}passenger{% endif %}"
+      >
+        <td class="px-4 py-3 font-medium">
+          <a href="{% url 'transport:user_detail' row.obj.pk %}" class="underline underline-offset-4 hover:no-underline">
+            {{ row.obj.get_full_name|default:row.obj.username }}
+          </a>
+        </td>
+        <td class="px-4 py-3">{{ row.obj.email|default:"-" }}</td>
+        <td class="px-4 py-3">{{ row.phone }}</td>
+        <td class="px-4 py-3">
+          {% if row.obj.is_superuser %}
+          <span class="rounded-full border border-dark-cocoa bg-dark-cocoa px-2.5 py-0.5 text-xs font-semibold text-white">Superadmin</span>
+          {% elif row.obj.is_staff %}
+          <span class="rounded-full border border-dark-cocoa bg-pool-blue px-2.5 py-0.5 text-xs font-semibold text-dark-cocoa">Admin</span>
+          {% else %}
+          <span class="text-xs font-medium text-dark-cocoa/80">Passenger</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3">
+          {% if row.is_verified %}
+          <span class="text-xs font-semibold text-green-700">Yes</span>
+          {% else %}
+          <span class="text-xs font-semibold text-red-600">No</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3">{{ row.obj.booking_count }}</td>
+        <td class="px-4 py-3">
+          {% if row.obj.is_active %}
+          <span class="rounded-full border border-dark-cocoa bg-solar-yellow px-3 py-0.5 text-xs font-semibold text-dark-cocoa">Active</span>
+          {% else %}
+          <span class="rounded-full border border-red-700 bg-red-600 px-3 py-0.5 text-xs font-semibold text-white">Suspended</span>
+          {% endif %}
+        </td>
+        <td class="px-4 py-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'transport:user_detail' row.obj.pk %}" class="rounded-lg border border-dark-cocoa px-3 py-1 text-xs font-semibold transition hover:bg-solar-yellow">
+              View
+            </a>
+            {% if row.obj.pk != request.user.pk %}
+              <form method="post" action="{% url 'transport:user_toggle_active' row.obj.pk %}" data-inline-form>
+                {% csrf_token %}
+                {% if row.obj.is_active %}
+                <button type="submit" class="cursor-pointer rounded-lg border border-red-700 bg-red-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-700">
+                  Suspend
+                </button>
+                {% else %}
+                <button type="submit" class="cursor-pointer rounded-lg border border-green-700 bg-green-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-green-700">
+                  Activate
+                </button>
+                {% endif %}
+              </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      <tr id="empty-row" class="{% if user_rows %}hidden{% endif %}">
+        <td colspan="8" class="px-4 py-8 text-center text-dark-cocoa/80">No users found.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+(function () {
+  var input = document.getElementById("q");
+  var statusSelect = document.getElementById("status");
+  var roleSelect = document.getElementById("role");
+  var form = document.getElementById("user-filter");
+  var emptyRow = document.getElementById("empty-row");
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".user-row"));
+  var exactMode = false;
+  var noticeTimer = null;
+
+  function apply(delay) {
+    var term = input.value.trim().toLowerCase();
+    var status = statusSelect.value;
+    var role = roleSelect.value;
+    var visible = 0;
+
+    rows.forEach(function (row) {
+      var name = row.dataset.name;
+      var username = row.dataset.username;
+      var email = row.dataset.email;
+      var phone = row.dataset.phone;
+      var fields = [name, username, email, phone];
+      var textMatch = true;
+
+      if (term) {
+        var hasExact = fields.some(function (val) { return val === term; });
+        textMatch = (exactMode || hasExact)
+          ? hasExact
+          : fields.some(function (val) { return val.indexOf(term) !== -1; });
+      }
+
+      var statusMatch = !status || row.dataset.status === status;
+      var roleMatch = !role || row.dataset.role === role;
+      var show = textMatch && statusMatch && roleMatch;
+      row.classList.toggle("hidden", !show);
+      if (show) { visible += 1; }
+    });
+
+    emptyRow.classList.toggle("hidden", visible !== 0);
+
+    clearTimeout(noticeTimer);
+    if (visible === 0 && (term || status || role) && window.showToast) {
+      var label = input.value.trim().slice(0, 30);
+      var text = label ? 'No users found for "' + label + '"' : "No users found";
+      noticeTimer = setTimeout(function () { showToast(text, "error", "search"); }, delay);
+    }
+  }
+
+  input.addEventListener("input", function () {
+    exactMode = false;
+    apply(400);
+  });
+
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      exactMode = true;
+      apply(0);
+    }
+  });
+
+  statusSelect.addEventListener("change", function () { apply(0); });
+  roleSelect.addEventListener("change", function () { apply(0); });
+  form.addEventListener("submit", function (event) { event.preventDefault(); });
+
+  apply(0);
+})();
+</script>
+{% endblock %}

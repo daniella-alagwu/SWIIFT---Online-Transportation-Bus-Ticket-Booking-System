@@ -1,12 +1,11 @@
 from django.urls import path
-from django.views.generic import RedirectView
 
-from . import views
+from . import admin_dashboard_views, user_views, views
 
 app_name = "transport"
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="transport:route_list"), name="index"),
+    path("", admin_dashboard_views.admin_overview, name="index"),
     path("routes/", views.route_list, name="route_list"),
     path("routes/add/", views.route_create, name="route_create"),
     path("routes/<int:pk>/edit/", views.route_edit, name="route_edit"),
@@ -19,4 +18,13 @@ urlpatterns = [
     path("schedules/add/", views.schedule_create, name="schedule_create"),
     path("schedules/<int:pk>/edit/", views.schedule_edit, name="schedule_edit"),
     path("schedules/<int:pk>/cancel/", views.schedule_cancel, name="schedule_cancel"),
+    path("schedules/<int:pk>/manifest/", admin_dashboard_views.schedule_manifest, name="schedule_manifest"),
+    path("bookings/", admin_dashboard_views.booking_list, name="booking_list"),
+    path("bookings/<int:pk>/cancel/", admin_dashboard_views.booking_cancel_admin, name="booking_cancel"),
+    path("users/", user_views.user_list, name="user_list"),
+    path("users/<int:pk>/", user_views.user_detail, name="user_detail"),
+    path("users/<int:pk>/toggle-active/", user_views.user_toggle_active, name="user_toggle_active"),
+    path("users/<int:pk>/verify-email/", user_views.user_verify_email, name="user_verify_email"),
+    path("users/<int:pk>/toggle-role/", user_views.user_toggle_role, name="user_toggle_role"),
+    path("users/<int:pk>/delete/", user_views.user_delete, name="user_delete"),
 ]
