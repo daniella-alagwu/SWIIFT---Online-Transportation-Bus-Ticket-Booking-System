@@ -9,10 +9,10 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}" />
     <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}" />
     <meta name="theme-color" content="#b9e5ec" />
-    <link rel="preconnect" href="https://googleapis.com" />
-    <link rel="preconnect" href="https://gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Serif+Text:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Serif+Text:ital@0;1&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/output.css' %}" />
@@ -20,6 +20,16 @@
       main form:not([data-inline-form]) {
         margin-left: auto;
         margin-right: auto;
+      }
+      /* Log out confirmation: green "Yes" */
+      .logout-yes {
+        background-color: #15803d;
+        border: 1px solid #15803d;
+        color: #ffffff;
+      }
+      .logout-yes:hover {
+        background-color: #166534;
+        border-color: #166534;
       }
     </style>
     {% block extra_css %}{% endblock %}
@@ -50,7 +60,7 @@
             <button
               type="submit"
               style="width: 100%; padding: 0.5rem 1rem;"
-              class="cursor-pointer rounded-lg border border-dark-cocoa bg-solar-yellow text-sm font-semibold text-dark-cocoa hover:brightness-95"
+              class="logout-yes cursor-pointer rounded-lg text-sm font-semibold"
             >
               Yes
             </button>

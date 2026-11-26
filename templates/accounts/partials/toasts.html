@@ -1,14 +1,18 @@
-{# Toast popups. Included once in base.html so every page renders feedback immediately. #}
+{# Toast popups. Shared by the transport management pages and the public pages. #}
+{# Colours are set here so they do not depend on a Tailwind rebuild: green for success, red for errors. #}
+<style>
+  .toast-success { background-color: #15803d; border-color: #15803d; color: #ffffff; }
+  .toast-error { background-color: #b91c1c; border-color: #b91c1c; color: #ffffff; }
+</style>
 <div id="toast-root" class="fixed right-4 top-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2">
   {% for message in messages %}
-  <div data-toast class="cursor-pointer rounded-xl border border-dark-cocoa px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ease-out {% if 'error' in message.tags %}bg-white text-red-700{% else %}bg-solar-yellow text-dark-cocoa{% endif %}">{{ message }}</div>
+  <div data-toast class="cursor-pointer rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ease-out {% if 'error' in message.tags or 'warning' in message.tags %}toast-error{% else %}toast-success{% endif %}">{{ message }}</div>
   {% endfor %}
 </div>
 
 <script>
 (function () {
   var root = document.getElementById("toast-root");
-  if (!root) { return; }
 
   function dismiss(el) {
     if (!el.parentNode) { return; }
@@ -20,7 +24,7 @@
 
   function track(el) {
     el.addEventListener("click", function () { dismiss(el); });
-    setTimeout(function () { dismiss(el); }, 4000);
+    setTimeout(function () { dismiss(el); }, 2000);
   }
 
   window.showToast = function (text, type, key) {
@@ -31,7 +35,7 @@
     var el = document.createElement("div");
     el.setAttribute("role", "status");
     if (key) { el.setAttribute("data-key", key); }
-    el.className = "cursor-pointer rounded-xl border border-dark-cocoa px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ease-out opacity-0 translate-x-4 " + (type === "error" ? "bg-white text-red-700" : "bg-solar-yellow text-dark-cocoa");
+    el.className = "cursor-pointer rounded-xl border px-4 py-3 text-sm font-medium shadow-lg transition-all duration-300 ease-out opacity-0 translate-x-4 " + (type === "error" ? "toast-error" : "toast-success");
     el.textContent = text;
     root.appendChild(el);
     void el.offsetWidth;

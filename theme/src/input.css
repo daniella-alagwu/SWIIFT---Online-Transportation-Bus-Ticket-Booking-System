@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../templates";
 
 @theme {
   --color-pool-blue: #b9e5ec;
