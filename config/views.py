@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.db.models.functions import Lower
 from django.shortcuts import render
 from django.utils import timezone
@@ -23,8 +23,29 @@ def home(request):
         s for s in _upcoming_schedules().filter(status=Schedule.Status.SCHEDULED)[:20]
         if s.is_bookable
     ][:5]
-    context = {"popular_routes": popular_routes, "next_departures": next_departures}
+    context = {
+        "popular_routes": popular_routes,
+        "next_departures": next_departures,
+        "search_routes": _search_routes(),
+    }
     return render(request, "home.html", context)
+
+
+def _search_routes():
+    """Active routes with their number of upcoming departures, for the landing page
+    search suggestions. Shape: [[origin, destination, departures], ...]."""
+    upcoming = dict(
+        _upcoming_schedules()
+        .filter(status=Schedule.Status.SCHEDULED, route__is_active=True)
+        .order_by()  # clear the date ordering so the count groups by route only
+        .values_list("route_id")
+        .annotate(n=Count("id"))
+        .values_list("route_id", "n")
+    )
+    return [
+        [r.origin, r.destination, upcoming.get(r.id, 0)]
+        for r in Route.objects.filter(is_active=True).order_by(Lower("origin"), Lower("destination"))
+    ]
 
 
 def routes(request):

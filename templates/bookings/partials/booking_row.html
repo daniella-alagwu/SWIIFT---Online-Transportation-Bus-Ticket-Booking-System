@@ -36,5 +36,11 @@
       <p class="text-xs text-dark-cocoa/50">Total</p>
       <p class="font-serif text-lg text-dark-cocoa">₦{{ b.total_amount|floatformat:"0g" }}</p>
     </div>
+    {% if b.status_key != "cancelled" %}
+    <a href="{% url 'bookings:ticket' b.reference %}" class="inline-flex items-center gap-1.5 rounded-md border border-dark-cocoa/25 px-3 py-2 text-sm text-dark-cocoa transition hover:border-dark-cocoa">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg>
+      Ticket
+    </a>
+    {% endif %}
   </div>
 </li>

@@ -21,19 +21,19 @@
   {# Figures from the passenger's own bookings #}
   <dl class="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
     <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
-      <dt class="text-sm text-dark-cocoa/60">Upcoming trips</dt>
+      <dt class="flex items-center justify-between gap-2 text-sm text-dark-cocoa/60">Upcoming trips<span class="dash-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span></dt>
       <dd class="mt-2 font-serif text-3xl text-dark-cocoa">{{ upcoming_count }}</dd>
     </div>
     <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
-      <dt class="text-sm text-dark-cocoa/60">Completed trips</dt>
+      <dt class="flex items-center justify-between gap-2 text-sm text-dark-cocoa/60">Completed trips<span class="dash-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span></dt>
       <dd class="mt-2 font-serif text-3xl text-dark-cocoa">{{ completed_count }}</dd>
     </div>
     <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
-      <dt class="text-sm text-dark-cocoa/60">All bookings</dt>
+      <dt class="flex items-center justify-between gap-2 text-sm text-dark-cocoa/60">All bookings<span class="dash-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg></span></dt>
       <dd class="mt-2 font-serif text-3xl text-dark-cocoa">{{ total_count }}</dd>
     </div>
     <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
-      <dt class="text-sm text-dark-cocoa/60">Total paid</dt>
+      <dt class="flex items-center justify-between gap-2 text-sm text-dark-cocoa/60">Total paid<span class="dash-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span></dt>
       <dd class="mt-2 font-serif text-3xl text-dark-cocoa">&#8358;{{ total_spent|floatformat:"0g" }}</dd>
     </div>
   </dl>
@@ -43,8 +43,8 @@
     <div class="space-y-6 lg:col-span-2">
 
       {# Next trip #}
-      <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="next-trip-title">
-        <div class="flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
+      <section class="overflow-hidden rounded-lg border border-dark-cocoa/15" aria-labelledby="next-trip-title">
+        <div class="dash-card-head flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
           <h2 id="next-trip-title" class="font-serif text-lg text-dark-cocoa">Next trip</h2>
           {% if next_trip %}
           <span class="text-sm text-dark-cocoa/60">Departs in {{ next_trip.schedule.departure_datetime|timeuntil }}</span>
@@ -52,7 +52,7 @@
         </div>
 
         {% if next_trip %}
-        <div class="p-4 sm:p-5">
+        <div class="dash-hero p-4 sm:p-5">
           <p class="font-serif text-2xl leading-snug text-dark-cocoa sm:text-3xl">
             {{ next_trip.schedule.route.origin }}
             <span class="text-dark-cocoa/40" aria-hidden="true">&rarr;</span><span class="sr-only">to</span>
@@ -80,6 +80,10 @@
             {{ next_trip.schedule.bus.get_bus_type_display }} bus, {{ next_trip.schedule.bus.name_or_plate }}.
             Show your booking reference when boarding.
           </p>
+          <a href="{% url 'bookings:ticket' next_trip.reference %}" class="mt-4 inline-flex items-center gap-2 rounded-md bg-dark-cocoa px-4 py-2.5 text-sm text-white transition hover:bg-dark-cocoa/90">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg>
+            View ticket
+          </a>
         </div>
         {% else %}
         <div class="px-4 py-10 text-center sm:px-5">
@@ -90,8 +94,8 @@
       </section>
 
       {# Recent bookings #}
-      <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="recent-title">
-        <div class="flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
+      <section class="overflow-hidden rounded-lg border border-dark-cocoa/15" aria-labelledby="recent-title">
+        <div class="dash-card-head flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
           <h2 id="recent-title" class="font-serif text-lg text-dark-cocoa">Recent bookings</h2>
           {% if total_count %}
           <a href="{% url 'dashboard:bookings' %}" class="text-sm text-dark-cocoa underline-offset-4 hover:underline">View all</a>
@@ -110,10 +114,17 @@
     <aside class="space-y-6">
 
       {# Account #}
-      <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="account-title">
-        <div class="flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
+      <section class="overflow-hidden rounded-lg border border-dark-cocoa/15" aria-labelledby="account-title">
+        <div class="dash-card-head flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
           <h2 id="account-title" class="font-serif text-lg text-dark-cocoa">Account</h2>
           <a href="{% url 'accounts:profile' %}" class="text-sm text-dark-cocoa underline-offset-4 hover:underline">Edit</a>
+        </div>
+        <div class="flex items-center gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
+          <span class="dash-avatar" aria-hidden="true">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}</span>
+          <div class="min-w-0">
+            <p class="truncate text-[15px] text-dark-cocoa">{{ request.user.get_full_name|default:request.user.username }}</p>
+            <p class="text-xs text-dark-cocoa/55">Passenger since {{ request.user.date_joined|date:"M Y" }}</p>
+          </div>
         </div>
         <dl class="space-y-4 p-4 sm:p-5">
           <div>
