@@ -1,0 +1,32 @@
+{# One booking. Expects `b` with status_key and status_label set by bookings.queries. #}
+<li class="grid gap-3 p-4 sm:p-5 md:grid-cols-[1fr_auto] md:items-center md:gap-6">
+  <div class="min-w-0">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <p class="font-serif text-lg leading-snug text-dark-cocoa">
+        {{ b.schedule.route.origin }} <span class="text-dark-cocoa/40" aria-hidden="true">&rarr;</span><span class="sr-only">to</span> {{ b.schedule.route.destination }}
+      </p>
+      {% if b.status_key == "upcoming" %}
+      <span class="rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-xs text-green-800">{{ b.status_label }}</span>
+      {% elif b.status_key == "cancelled" %}
+      <span class="rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs text-red-700">{{ b.status_label }}</span>
+      {% else %}
+      <span class="rounded-md border border-dark-cocoa/15 bg-stone-50 px-2 py-0.5 text-xs text-dark-cocoa/70">{{ b.status_label }}</span>
+      {% endif %}
+    </div>
+    <p class="mt-1 text-sm text-dark-cocoa/60">
+      {{ b.schedule.departure_date|date:"D j M Y" }}, {{ b.schedule.departure_time|time:"H:i" }}
+      <span aria-hidden="true"> &middot; </span>Seat{{ b.seats_booked|pluralize }} {{ b.seat_numbers }}
+      <span aria-hidden="true"> &middot; </span>{{ b.schedule.bus.get_bus_type_display }}
+    </p>
+  </div>
+  <div class="flex items-center justify-between gap-6 md:justify-end md:text-right">
+    <div>
+      <p class="text-xs text-dark-cocoa/50">Reference</p>
+      <p class="font-mono text-sm tracking-wide text-dark-cocoa">{{ b.reference }}</p>
+    </div>
+    <div>
+      <p class="text-xs text-dark-cocoa/50">Total</p>
+      <p class="font-serif text-lg text-dark-cocoa">&#8358;{{ b.total_amount|floatformat:"0g" }}</p>
+    </div>
+  </div>
+</li>

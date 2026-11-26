@@ -1,0 +1,41 @@
+{% extends "dashboard/dashboard_base.html" %}
+
+{% block title %}My bookings | SWIIFT{% endblock %}
+
+{% block dash %}
+<div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="font-serif text-3xl leading-tight text-dark-cocoa sm:text-4xl">My bookings</h1>
+    <p class="mt-1 text-[15px] text-dark-cocoa/65">Show the booking reference when you board.</p>
+  </div>
+  <a href="{% url 'schedules' %}" class="inline-flex items-center justify-center gap-2 rounded-md bg-dark-cocoa px-5 py-2.5 text-sm text-white transition hover:bg-dark-cocoa/90">
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Book a trip
+  </a>
+</div>
+
+<section class="mb-10" aria-labelledby="upcoming-title">
+  <h2 id="upcoming-title" class="mb-3 font-serif text-xl text-dark-cocoa">Upcoming <span class="text-dark-cocoa/45">({{ upcoming|length }})</span></h2>
+  {% if upcoming %}
+  <ul class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
+    {% for b in upcoming %}{% include "bookings/partials/booking_row.html" %}{% endfor %}
+  </ul>
+  {% else %}
+  <div class="rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-10 text-center">
+    <p class="text-dark-cocoa/70">No upcoming trips.</p>
+    <a href="{% url 'schedules' %}" class="mt-3 inline-block text-sm text-dark-cocoa underline underline-offset-4">Find a departure</a>
+  </div>
+  {% endif %}
+</section>
+
+<section aria-labelledby="past-title">
+  <h2 id="past-title" class="mb-3 font-serif text-xl text-dark-cocoa">Past and cancelled <span class="text-dark-cocoa/45">({{ past|length }})</span></h2>
+  {% if past %}
+  <ul class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
+    {% for b in past %}{% include "bookings/partials/booking_row.html" %}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-8 text-center text-dark-cocoa/60">Nothing here yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -3,6 +3,7 @@ from django.db.models.functions import Lower
 from django.shortcuts import render
 from django.utils import timezone
 
+from bookings.queries import bookings_for
 from transport.models import Route, Schedule
 from transport.permissions import is_admin_user
 
@@ -68,11 +69,33 @@ def schedules(request):
 
 
 def manage_booking(request):
-    return render(request, "pages/manage_booking.html")
+    """Signed-in passengers see their own bookings. Visitors are asked to sign in."""
+    context = {}
+    if request.user.is_authenticated:
+        upcoming, past = bookings_for(request.user)
+        context = {"upcoming": upcoming, "past": past}
+    return render(request, "pages/manage_booking.html", context)
 
 
 def about(request):
     return render(request, "pages/about.html")
 
+# Contact details shown on the Contact page. Fill in the real values.
+# Anything left empty is hidden, so the page never shows made-up details.
+CONTACT_DETAILS = {
+    "support_email": "",    # e.g. support@yourdomain.com
+    "bookings_email": "",   # e.g. bookings@yourdomain.com
+    "phone": "",            # e.g. +234 800 000 0000
+    "whatsapp": "",         # digits only with country code, e.g. 2348000000000
+    "address": "",          # terminal or office address
+    "hours": "",            # e.g. Mon to Sat, 7am to 7pm
+}
+
+
 def contact(request):
-    return render(request, "pages/contact.html")
+    details = CONTACT_DETAILS
+    context = {
+        "contact": details,
+        "has_contact_details": any(details.values()),
+    }
+    return render(request, "pages/contact.html", context)

@@ -1,18 +1,52 @@
 {% extends "site_base.html" %}
 
 {% block title %}Manage Booking | SWIIFT{% endblock %}
+{% block page_title %}{% if user.is_authenticated %}My bookings{% else %}Manage booking{% endif %}{% endblock %}
+{% block page_intro %}{% if user.is_authenticated %}Your upcoming trips, past trips and booking references.{% else %}Sign in to see your trips and booking references.{% endif %}{% endblock %}
+
+{% block page_actions %}
+{% if user.is_authenticated %}
+<a href="{% url 'schedules' %}" class="inline-flex items-center justify-center rounded-md bg-dark-cocoa px-4 py-2.5 text-sm text-white transition hover:bg-dark-cocoa/90">Book a trip</a>
+{% endif %}
+{% endblock %}
 
 {% block page %}
-<div class="max-w-2xl">
-  <p class="text-xs uppercase tracking-[0.15em] text-dark-cocoa/70 mb-3">Manage Booking</p>
-  <h1 class="font-serif font-normal text-4xl md:text-5xl text-dark-cocoa mb-6">Your trips in one place</h1>
-  <p class="text-dark-cocoa/85 mb-4">
-    Signed-in passengers will see upcoming and past trips here, open any ticket by its
-    booking reference, and cancel eligible bookings before the cut-off time.
-  </p>
-  {# Placeholder until the bookings and accounts apps have views. #}
-  <p class="rounded-xl border border-dashed border-dark-cocoa/30 p-5 text-sm text-dark-cocoa/75">
-    Booking management is not available yet. It opens once passenger accounts and bookings are built.
-  </p>
-</div>
+{% if user.is_authenticated %}
+
+  <section class="mb-10" aria-labelledby="upcoming-title">
+    <h2 id="upcoming-title" class="mb-3 font-serif text-xl text-dark-cocoa">Upcoming <span class="text-dark-cocoa/45">({{ upcoming|length }})</span></h2>
+    {% if upcoming %}
+    <ul class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
+      {% for b in upcoming %}{% include "bookings/partials/booking_row.html" %}{% endfor %}
+    </ul>
+    {% else %}
+    <div class="rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-10 text-center">
+      <p class="text-dark-cocoa/70">No upcoming trips.</p>
+      <a href="{% url 'schedules' %}" class="mt-3 inline-block text-sm text-dark-cocoa underline underline-offset-4">Find a departure</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="past-title">
+    <h2 id="past-title" class="mb-3 font-serif text-xl text-dark-cocoa">Past and cancelled <span class="text-dark-cocoa/45">({{ past|length }})</span></h2>
+    {% if past %}
+    <ul class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
+      {% for b in past %}{% include "bookings/partials/booking_row.html" %}{% endfor %}
+    </ul>
+    {% else %}
+    <p class="rounded-lg border border-dashed border-dark-cocoa/25 px-6 py-8 text-center text-dark-cocoa/60">Nothing here yet.</p>
+    {% endif %}
+  </section>
+
+{% else %}
+
+  <div class="mx-auto max-w-md rounded-lg border border-dark-cocoa/15 p-6 text-center sm:p-8">
+    <p class="text-dark-cocoa/75">Your bookings are linked to your SWIIFT account.</p>
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+      <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}" class="rounded-md bg-dark-cocoa px-5 py-2.5 text-sm text-white transition hover:bg-dark-cocoa/90">Sign in</a>
+      <a href="{% url 'accounts:register' %}" class="rounded-md border border-dark-cocoa/25 px-5 py-2.5 text-sm text-dark-cocoa transition hover:border-dark-cocoa">Create an account</a>
+    </div>
+  </div>
+
+{% endif %}
 {% endblock %}

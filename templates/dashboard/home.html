@@ -1,28 +1,135 @@
-{% extends "base.html" %}
+{% extends "dashboard/dashboard_base.html" %}
 
 {% block title %}Dashboard | SWIIFT{% endblock %}
 
-{% block content %}
-{% include "partials/site_header.html" %}
+{% block dash %}
 
-<main class="mx-auto max-w-5xl px-4 py-10 sm:py-14">
-  <p class="mb-2 text-xs uppercase tracking-[0.15em] text-dark-cocoa/75">Passenger Dashboard</p>
-  <h1 class="mb-2 font-serif text-4xl text-dark-cocoa">Hello, {{ request.user.first_name|default:request.user.username }}</h1>
-  <p class="mb-8 text-sm text-dark-cocoa/80">Manage your upcoming bus trips, tickets, and account details.</p>
-
-  <div class="grid gap-5 sm:grid-cols-3">
-    <a href="{% url 'schedules' %}" class="rounded-xl border border-dark-cocoa bg-white p-6 transition hover:bg-solar-yellow/20">
-      <h2 class="font-serif text-2xl text-dark-cocoa">Book a Trip</h2>
-      <p class="mt-2 text-sm text-dark-cocoa/75">Browse schedules and reserve your seat.</p>
-    </a>
-    <a href="{% url 'manage_booking' %}" class="rounded-xl border border-dark-cocoa bg-white p-6 transition hover:bg-solar-yellow/20">
-      <h2 class="font-serif text-2xl text-dark-cocoa">My Bookings</h2>
-      <p class="mt-2 text-sm text-dark-cocoa/75">View or manage your active bus tickets.</p>
-    </a>
-    <a href="{% url 'accounts:profile' %}" class="rounded-xl border border-dark-cocoa bg-white p-6 transition hover:bg-solar-yellow/20">
-      <h2 class="font-serif text-2xl text-dark-cocoa">My Profile</h2>
-      <p class="mt-2 text-sm text-dark-cocoa/75">Update your name, phone number, or email info.</p>
+  {# Greeting #}
+  <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-sm text-dark-cocoa/60">{% now "l, j F Y" %}</p>
+      <h1 class="mt-1 font-serif text-3xl leading-tight text-dark-cocoa sm:text-4xl">
+        Hello, {{ request.user.first_name|default:request.user.username }}
+      </h1>
+    </div>
+    <a href="{% url 'schedules' %}" class="inline-flex items-center justify-center gap-2 rounded-md bg-dark-cocoa px-5 py-2.5 text-sm text-white transition hover:bg-dark-cocoa/90">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Book a trip
     </a>
   </div>
-</main>
+
+  {# Figures from the passenger's own bookings #}
+  <dl class="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
+      <dt class="text-sm text-dark-cocoa/60">Upcoming trips</dt>
+      <dd class="mt-2 font-serif text-3xl text-dark-cocoa">{{ upcoming_count }}</dd>
+    </div>
+    <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
+      <dt class="text-sm text-dark-cocoa/60">Completed trips</dt>
+      <dd class="mt-2 font-serif text-3xl text-dark-cocoa">{{ completed_count }}</dd>
+    </div>
+    <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
+      <dt class="text-sm text-dark-cocoa/60">All bookings</dt>
+      <dd class="mt-2 font-serif text-3xl text-dark-cocoa">{{ total_count }}</dd>
+    </div>
+    <div class="rounded-lg border border-dark-cocoa/15 p-4 sm:p-5">
+      <dt class="text-sm text-dark-cocoa/60">Total paid</dt>
+      <dd class="mt-2 font-serif text-3xl text-dark-cocoa">&#8358;{{ total_spent|floatformat:"0g" }}</dd>
+    </div>
+  </dl>
+
+  <div class="grid gap-6 lg:grid-cols-3">
+
+    <div class="space-y-6 lg:col-span-2">
+
+      {# Next trip #}
+      <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="next-trip-title">
+        <div class="flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
+          <h2 id="next-trip-title" class="font-serif text-lg text-dark-cocoa">Next trip</h2>
+          {% if next_trip %}
+          <span class="text-sm text-dark-cocoa/60">Departs in {{ next_trip.schedule.departure_datetime|timeuntil }}</span>
+          {% endif %}
+        </div>
+
+        {% if next_trip %}
+        <div class="p-4 sm:p-5">
+          <p class="font-serif text-2xl leading-snug text-dark-cocoa sm:text-3xl">
+            {{ next_trip.schedule.route.origin }}
+            <span class="text-dark-cocoa/40" aria-hidden="true">&rarr;</span><span class="sr-only">to</span>
+            {{ next_trip.schedule.route.destination }}
+          </p>
+          <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+            <div>
+              <dt class="text-xs text-dark-cocoa/50">Date</dt>
+              <dd class="mt-0.5 text-[15px] text-dark-cocoa">{{ next_trip.schedule.departure_date|date:"D j M Y" }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-dark-cocoa/50">Departure</dt>
+              <dd class="mt-0.5 text-[15px] text-dark-cocoa">{{ next_trip.schedule.departure_time|time:"H:i" }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-dark-cocoa/50">Seat{{ next_trip.seats_booked|pluralize }}</dt>
+              <dd class="mt-0.5 text-[15px] text-dark-cocoa">{{ next_trip.seat_numbers }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-dark-cocoa/50">Reference</dt>
+              <dd class="mt-0.5 font-mono text-[15px] tracking-wide text-dark-cocoa">{{ next_trip.reference }}</dd>
+            </div>
+          </dl>
+          <p class="mt-5 text-sm text-dark-cocoa/60">
+            {{ next_trip.schedule.bus.get_bus_type_display }} bus, {{ next_trip.schedule.bus.name_or_plate }}.
+            Show your booking reference when boarding.
+          </p>
+        </div>
+        {% else %}
+        <div class="px-4 py-10 text-center sm:px-5">
+          <p class="text-dark-cocoa/70">You have no upcoming trips.</p>
+          <a href="{% url 'schedules' %}" class="mt-3 inline-block text-sm text-dark-cocoa underline underline-offset-4">Find a departure</a>
+        </div>
+        {% endif %}
+      </section>
+
+      {# Recent bookings #}
+      <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="recent-title">
+        <div class="flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
+          <h2 id="recent-title" class="font-serif text-lg text-dark-cocoa">Recent bookings</h2>
+          {% if total_count %}
+          <a href="{% url 'dashboard:bookings' %}" class="text-sm text-dark-cocoa underline-offset-4 hover:underline">View all</a>
+          {% endif %}
+        </div>
+        {% if recent %}
+        <ul class="divide-y divide-dark-cocoa/10">
+          {% for b in recent %}{% include "bookings/partials/booking_row.html" %}{% endfor %}
+        </ul>
+        {% else %}
+        <p class="px-4 py-10 text-center text-dark-cocoa/70 sm:px-5">Bookings you make will show up here.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="space-y-6">
+
+      {# Account #}
+      <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="account-title">
+        <div class="flex items-center justify-between border-b border-dark-cocoa/10 px-4 py-3 sm:px-5">
+          <h2 id="account-title" class="font-serif text-lg text-dark-cocoa">Account</h2>
+          <a href="{% url 'accounts:profile' %}" class="text-sm text-dark-cocoa underline-offset-4 hover:underline">Edit</a>
+        </div>
+        <dl class="space-y-4 p-4 sm:p-5">
+          <div>
+            <dt class="text-xs text-dark-cocoa/50">Name</dt>
+            <dd class="mt-0.5 text-[15px] text-dark-cocoa">{{ request.user.get_full_name|default:"Not set" }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-dark-cocoa/50">Email</dt>
+            <dd class="mt-0.5 break-all text-[15px] text-dark-cocoa">{{ request.user.email|default:"Not set" }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-dark-cocoa/50">Phone</dt>
+            <dd class="mt-0.5 text-[15px] text-dark-cocoa">{{ phone|default:"Not set" }}</dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+  </div>
 {% endblock %}

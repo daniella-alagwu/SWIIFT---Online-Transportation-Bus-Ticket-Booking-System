@@ -12,7 +12,7 @@
 }
 
 @layer components {
-  /* Header links: caps, heavier strokes, yellow underline that slides in on hover. */
+  /* Header links: caps, heavier strokes, brown underline that slides in on hover. */
   .nav-link {
     position: relative;
     padding-block: 0.25rem;
@@ -31,7 +31,7 @@
     bottom: -2px;
     width: 100%;
     height: 2px;
-    background-color: var(--color-solar-yellow);
+    background-color: var(--color-dark-cocoa);
     transform: scaleX(0);
     transform-origin: right;
     transition: transform 250ms ease;
@@ -65,5 +65,13 @@
   .nav-button:focus-visible {
     background-color: var(--color-solar-yellow);
     color: var(--color-dark-cocoa);
+  }
+
+  /* Compact Register button for the mobile header bar */
+  .nav-button-sm {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    padding: 0.6rem 0.85rem;
+    white-space: nowrap;
   }
 }

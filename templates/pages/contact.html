@@ -1,52 +1,163 @@
-{% extends "base.html" %}
+{% extends "site_base.html" %}
 
-{% block title %}Contact SWIIFT{% endblock %}
+{% block title %}Contact | SWIIFT{% endblock %}
+{% block page_title %}Contact us{% endblock %}
+{% block page_intro %}Questions about routes, schedules, group bookings or a ticket you already have? Reach us directly or send a note.{% endblock %}
 
-{% block content %}
-<section class="py-16 px-4 sm:px-6 lg:px-20 bg-stone-50 text-[#3d231e]">
-    <div class="max-w-3xl mx-auto">
-        <p class="text-xs font-semibold uppercase tracking-widest text-[#3d231e]/70 mb-2">
-            BASCODETECH Transportation System
-        </p>
-        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-[#3d231e] mb-3">
-            Contact Us
-        </h1>
-        <p class="text-sm sm:text-base text-stone-700 mb-8">
-            Have a question about routes, schedules, group bookings, or existing tickets? Send a note below.
-        </p>
+{% block page %}
+<div class="grid gap-8 lg:grid-cols-5 lg:gap-10">
 
-        {% if messages %}
-            <div class="mb-6 space-y-2">
-                {% for message in messages %}
-                    <div class="px-4 py-3 rounded-xl text-sm font-medium bg-[#b9e5ec]/40 text-[#3d231e] border border-[#3d231e]/15">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
+  {# Ways to reach us. Values come from CONTACT_DETAILS in config/views.py; empty ones are hidden. #}
+  <aside class="space-y-6 lg:col-span-2">
+    <div class="rounded-lg bg-pool-blue p-5 sm:p-6">
+      <h2 class="font-serif text-xl text-dark-cocoa">Reach us</h2>
+
+      {% if has_contact_details %}
+      <ul class="mt-5 space-y-5">
+        {% if contact.support_email %}
+        <li class="flex gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-md bg-white text-dark-cocoa" aria-hidden="true">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm text-dark-cocoa/70">Customer support</p>
+            <a href="mailto:{{ contact.support_email }}" class="break-all text-[15px] text-dark-cocoa underline-offset-4 hover:underline">{{ contact.support_email }}</a>
+          </div>
+        </li>
         {% endif %}
 
-        <form method="POST" action="{% url 'contact' %}" class="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 space-y-4">
-            {% csrf_token %}
-            <div>
-                <label for="name" class="block text-sm font-medium text-[#3d231e] mb-1">Full Name</label>
-                <input type="text" id="name" name="name" required
-                    class="w-full px-4 py-3 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ffd33d]">
-            </div>
-            <div>
-                <label for="email" class="block text-sm font-medium text-[#3d231e] mb-1">Email Address</label>
-                <input type="email" id="email" name="email" required
-                    class="w-full px-4 py-3 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ffd33d]">
-            </div>
-            <div>
-                <label for="message" class="block text-sm font-medium text-[#3d231e] mb-1">Message</label>
-                <textarea id="message" name="message" rows="4" required
-                    class="w-full px-4 py-3 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#ffd33d]"></textarea>
-            </div>
-            <button type="submit"
-                class="bg-[#ffd33d] text-[#3d231e] font-bold py-3 px-6 rounded-xl hover:bg-[#b9e5ec] transition-colors duration-300 cursor-pointer">
-                Send Message
-            </button>
-        </form>
+        {% if contact.bookings_email %}
+        <li class="flex gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-md bg-white text-dark-cocoa" aria-hidden="true">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm text-dark-cocoa/70">Bookings and group travel</p>
+            <a href="mailto:{{ contact.bookings_email }}" class="break-all text-[15px] text-dark-cocoa underline-offset-4 hover:underline">{{ contact.bookings_email }}</a>
+          </div>
+        </li>
+        {% endif %}
+
+        {% if contact.phone %}
+        <li class="flex gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-md bg-white text-dark-cocoa" aria-hidden="true">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm text-dark-cocoa/70">Phone</p>
+            <a href="tel:{{ contact.phone|cut:' ' }}" class="text-[15px] text-dark-cocoa underline-offset-4 hover:underline">{{ contact.phone }}</a>
+          </div>
+        </li>
+        {% endif %}
+
+        {% if contact.whatsapp %}
+        <li class="flex gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-md bg-white text-dark-cocoa" aria-hidden="true">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c0 2.5 2.5 5 5 5l1-1.5-2-1-1 1a3.5 3.5 0 0 1-1.5-1.5l1-1-1-2z"/></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm text-dark-cocoa/70">WhatsApp</p>
+            <a href="https://wa.me/{{ contact.whatsapp }}" target="_blank" rel="noopener" class="text-[15px] text-dark-cocoa underline-offset-4 hover:underline">+{{ contact.whatsapp }}</a>
+          </div>
+        </li>
+        {% endif %}
+
+        {% if contact.address %}
+        <li class="flex gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-md bg-white text-dark-cocoa" aria-hidden="true">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm text-dark-cocoa/70">Office</p>
+            <p class="text-[15px] text-dark-cocoa">{{ contact.address|linebreaksbr }}</p>
+          </div>
+        </li>
+        {% endif %}
+
+        {% if contact.hours %}
+        <li class="flex gap-3">
+          <span class="grid size-10 shrink-0 place-items-center rounded-md bg-white text-dark-cocoa" aria-hidden="true">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm text-dark-cocoa/70">Support hours</p>
+            <p class="text-[15px] text-dark-cocoa">{{ contact.hours }}</p>
+          </div>
+        </li>
+        {% endif %}
+      </ul>
+      {% else %}
+      <p class="mt-3 text-[15px] text-dark-cocoa/75">Send us a note with the form and we will get back to you.</p>
+      {% endif %}
     </div>
-</section>
+
+    {# Quick answers that link to pages that already exist #}
+    <div class="rounded-lg border border-dark-cocoa/15">
+      <h2 class="border-b border-dark-cocoa/10 px-5 py-3 font-serif text-lg text-dark-cocoa">Before you write</h2>
+      <ul class="divide-y divide-dark-cocoa/10">
+        <li>
+          <a href="{% if user.is_authenticated %}{% url 'dashboard:bookings' %}{% else %}{% url 'manage_booking' %}{% endif %}" class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-stone-50">
+            <span>
+              <span class="block text-[15px] text-dark-cocoa">Lost your booking reference?</span>
+              <span class="block text-sm text-dark-cocoa/60">Every reference is listed under My bookings.</span>
+            </span>
+            <span class="text-dark-cocoa/40" aria-hidden="true">&rsaquo;</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'schedules' %}" class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-stone-50">
+            <span>
+              <span class="block text-[15px] text-dark-cocoa">When is the next bus?</span>
+              <span class="block text-sm text-dark-cocoa/60">Schedules show times, fares and seats left.</span>
+            </span>
+            <span class="text-dark-cocoa/40" aria-hidden="true">&rsaquo;</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'routes' %}" class="flex items-center justify-between gap-4 px-5 py-4 transition hover:bg-stone-50">
+            <span>
+              <span class="block text-[15px] text-dark-cocoa">Do you go to my city?</span>
+              <span class="block text-sm text-dark-cocoa/60">See every route we run.</span>
+            </span>
+            <span class="text-dark-cocoa/40" aria-hidden="true">&rsaquo;</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </aside>
+
+  {# Message form (fields and action unchanged) #}
+  <section class="lg:col-span-3" aria-labelledby="form-title">
+    <div class="rounded-lg border border-dark-cocoa/15 p-5 sm:p-8">
+      <h2 id="form-title" class="font-serif text-xl text-dark-cocoa">Send a message</h2>
+      <p class="mt-1 text-sm text-dark-cocoa/60">Include your booking reference if your message is about a trip.</p>
+
+      <form method="POST" action="{% url 'contact' %}" data-inline-form class="mt-6 space-y-5">
+        {% csrf_token %}
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="name" class="mb-1.5 block text-sm text-dark-cocoa/80">Full name</label>
+            <input type="text" id="name" name="name" required autocomplete="name"
+              value="{% if user.is_authenticated %}{{ user.get_full_name }}{% endif %}"
+              class="w-full rounded-md border border-dark-cocoa/25 bg-white px-3 py-2.5 text-[15px] focus:border-dark-cocoa focus:outline-none" />
+          </div>
+          <div>
+            <label for="email" class="mb-1.5 block text-sm text-dark-cocoa/80">Email address</label>
+            <input type="email" id="email" name="email" required autocomplete="email"
+              value="{% if user.is_authenticated %}{{ user.email }}{% endif %}"
+              class="w-full rounded-md border border-dark-cocoa/25 bg-white px-3 py-2.5 text-[15px] focus:border-dark-cocoa focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label for="message" class="mb-1.5 block text-sm text-dark-cocoa/80">Message</label>
+          <textarea id="message" name="message" rows="7" required
+            class="w-full rounded-md border border-dark-cocoa/25 bg-white px-3 py-2.5 text-[15px] focus:border-dark-cocoa focus:outline-none"></textarea>
+        </div>
+        <button type="submit" class="w-full cursor-pointer rounded-md bg-dark-cocoa px-6 py-3 text-[15px] text-white transition hover:bg-dark-cocoa/90 sm:w-auto">
+          Send message
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
 {% endblock %}

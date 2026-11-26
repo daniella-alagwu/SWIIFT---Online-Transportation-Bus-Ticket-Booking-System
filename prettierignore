@@ -1,0 +1,3 @@
+# Django templates use {% %} tags that must stay on one line.
+# Prettier does not understand them and breaks them when it wraps lines.
+templates/

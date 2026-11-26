@@ -1,21 +1,74 @@
-{% extends "accounts/auth_base.html" %}
+{% extends "dashboard/dashboard_base.html" %}
 
-{% block auth_title %}My Profile{% endblock %}
-{% block heading %}Your Profile{% endblock %}
-{% block subheading %}Signed in as <strong>{{ request.user.email }}</strong>{% endblock %}
+{% block title %}Profile | SWIIFT{% endblock %}
 
-{% block card %}
-<form method="post" class="space-y-4" novalidate>
-  {% csrf_token %}
-  {% for field in form %}
-    {% include "accounts/partials/field.html" with field=field %}
-  {% endfor %}
-  <button type="submit" class="w-full rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-sm font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95">
-    Save changes
-  </button>
-</form>
-{% endblock %}
+{% block dash %}
+<div class="mb-8">
+  <h1 class="font-serif text-3xl leading-tight text-dark-cocoa sm:text-4xl">Profile</h1>
+  <p class="mt-1 text-[15px] text-dark-cocoa/65">Your details are used on every booking you make.</p>
+</div>
 
-{% block below_card %}
-<a href="{% url 'dashboard:home' %}" class="font-semibold underline underline-offset-4 hover:no-underline">Back to Dashboard</a>
+<div class="max-w-3xl space-y-6">
+
+  {# Personal details (same form and view as before) #}
+  <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="details-title">
+    <div class="border-b border-dark-cocoa/10 px-4 py-3 sm:px-6">
+      <h2 id="details-title" class="font-serif text-lg text-dark-cocoa">Personal details</h2>
+    </div>
+    <form method="post" data-inline-form novalidate class="p-4 sm:p-6">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="grid gap-5 sm:grid-cols-2">
+        {% for field in form %}
+          {% include "accounts/partials/field.html" with field=field %}
+        {% endfor %}
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button type="submit" class="w-full cursor-pointer rounded-md bg-dark-cocoa px-6 py-2.5 text-sm text-white transition hover:bg-dark-cocoa/90 sm:w-auto">
+          Save changes
+        </button>
+      </div>
+    </form>
+  </section>
+
+  {# Sign-in details #}
+  <section class="rounded-lg border border-dark-cocoa/15" aria-labelledby="signin-title">
+    <div class="border-b border-dark-cocoa/10 px-4 py-3 sm:px-6">
+      <h2 id="signin-title" class="font-serif text-lg text-dark-cocoa">Sign-in and security</h2>
+    </div>
+    <dl class="divide-y divide-dark-cocoa/10">
+      <div class="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <dt class="text-sm text-dark-cocoa/60">Email</dt>
+        <dd class="flex items-center gap-2 break-all text-[15px] text-dark-cocoa">
+          {{ request.user.email }}
+          {% if request.user.profile.is_email_verified %}
+          <span class="rounded-md border border-green-200 bg-green-50 px-2 py-0.5 text-xs text-green-800">Verified</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div class="flex flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <dt class="text-sm text-dark-cocoa/60">Member since</dt>
+        <dd class="text-[15px] text-dark-cocoa">{{ request.user.date_joined|date:"j F Y" }}</dd>
+      </div>
+      <div class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <dt class="text-sm text-dark-cocoa/60">Password</dt>
+        {# No in-app password change yet; the reset flow only works when signed out. #}
+        <dd class="text-sm text-dark-cocoa/70 sm:max-w-xs sm:text-right">
+          To change it, log out and choose <span class="text-dark-cocoa">Forgot password</span> on the sign-in page.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  {# Log out, mainly for phones where the sidebar is hidden #}
+  <div class="flex justify-end lg:hidden">
+    <button type="button" onclick="document.getElementById('logout-confirm-modal').style.display='flex'" class="w-full cursor-pointer rounded-md border border-red-200 px-6 py-2.5 text-sm text-red-700 transition hover:bg-red-50">
+      Log out
+    </button>
+  </div>
+</div>
 {% endblock %}

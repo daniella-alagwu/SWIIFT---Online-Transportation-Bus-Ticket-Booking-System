@@ -15,7 +15,8 @@
       href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Serif+Text:ital@0;1&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="{% static 'css/output.css' %}" />
+    {# Bump ?v= after each CSS build so browsers drop their cached copy. #}
+    <link rel="stylesheet" href="{% static 'css/output.css' %}?v=4" />
     <style>
       main form:not([data-inline-form]) {
         margin-left: auto;

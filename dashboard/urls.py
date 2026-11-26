@@ -5,4 +5,5 @@ app_name = "dashboard"
 
 urlpatterns = [
     path("", views.dashboard_home, name="home"),
+    path("bookings/", views.dashboard_bookings, name="bookings"),
 ]
