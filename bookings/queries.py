@@ -20,6 +20,12 @@ def _label(booking, now):
     return "upcoming", "Upcoming"
 
 
+def with_status(booking):
+    """Set status_key and status_label on a single booking (used by the ticket page)."""
+    booking.status_key, booking.status_label = _label(booking, timezone.now())
+    return booking
+
+
 def bookings_for(user):
     """Return (upcoming, past) lists of the user's bookings, each with status_key and status_label set."""
     now = timezone.now()

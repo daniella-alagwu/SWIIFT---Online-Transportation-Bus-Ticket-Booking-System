@@ -31,13 +31,13 @@
       <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
         <span class="sr-only">From</span>
-        <input name="origin" placeholder="From" autocomplete="off" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+        <input name="origin" placeholder="From" autocomplete="off" data-city-suggest="origin" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
       </label>
 
       <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
         <span class="sr-only">To</span>
-        <input name="destination" placeholder="To" autocomplete="off" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
+        <input name="destination" placeholder="To" autocomplete="off" data-city-suggest="destination" class="w-full min-w-0 bg-transparent text-sm lg:text-[max(12px,1.1vw)] outline-none placeholder:text-dark-cocoa/60" />
       </label>
 
       <label class="flex items-center gap-2 border border-dark-cocoa/60 rounded-lg px-3 h-11 lg:h-[3vw] lg:min-h-9 focus-within:border-dark-cocoa">
@@ -435,6 +435,239 @@
       });
     });
   });
+</script>
+
+
+<style>
+  .ac-list {
+    position: fixed;
+    z-index: 60;
+    max-height: 18rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+    background: #ffffff;
+    border: 1px solid #3d231e;
+    border-radius: 0.6rem;
+    box-shadow: 0 12px 28px rgba(61, 35, 30, 0.16);
+    color: #3d231e;
+    font-size: 0.95rem;
+  }
+  .ac-list[hidden] { display: none; }
+  .ac-head {
+    padding: 0.45rem 0.7rem 0.3rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(61, 35, 30, 0.55);
+  }
+  .ac-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 0.4rem;
+    cursor: pointer;
+  }
+  .ac-item.is-active { background: #b9e5ec; }
+  .ac-city { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+  .ac-city svg { width: 16px; height: 16px; flex: none; color: rgba(61, 35, 30, 0.55); }
+  .ac-city mark { background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: #ffd33d; }
+  .ac-meta { flex: none; font-size: 0.78rem; color: rgba(61, 35, 30, 0.6); }
+  .ac-empty { padding: 0.75rem 0.7rem; font-size: 0.88rem; color: rgba(61, 35, 30, 0.7); }
+</style>
+<script>
+  (function () {
+    var dataEl = document.getElementById("search-routes");
+    if (!dataEl) return;
+    var routes = JSON.parse(dataEl.textContent); // [[origin, destination, departures], ...]
+    var originInput = document.querySelector('[data-city-suggest="origin"]');
+    var destInput = document.querySelector('[data-city-suggest="destination"]');
+    if (!originInput || !destInput) return;
+
+    var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+
+    function norm(s) { return (s || "").trim().toLowerCase(); }
+    function esc(s) {
+      return s.replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+    function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+
+    // City -> number of routes touching it
+    var cityRoutes = {};
+    routes.forEach(function (r) {
+      cityRoutes[r[0]] = (cityRoutes[r[0]] || 0) + 1;
+      cityRoutes[r[1]] = (cityRoutes[r[1]] || 0) + 1;
+    });
+    var allCities = Object.keys(cityRoutes).sort(function (a, b) {
+      return cityRoutes[b] - cityRoutes[a] || a.localeCompare(b);
+    });
+    function knownCity(value) {
+      var v = norm(value);
+      for (var i = 0; i < allCities.length; i++) { if (norm(allCities[i]) === v) return allCities[i]; }
+      return null;
+    }
+
+    // Rank: names starting with the query first, then names containing it
+    function filter(list, query, getName) {
+      var q = norm(query);
+      if (!q) return list.slice();
+      var starts = [], contains = [];
+      list.forEach(function (item) {
+        var n = norm(getName(item));
+        if (n.indexOf(q) === 0) starts.push(item);
+        else if (n.indexOf(q) > -1) contains.push(item);
+      });
+      return starts.concat(contains);
+    }
+    function highlight(name, query) {
+      var q = norm(query), i = norm(name).indexOf(q);
+      if (!q || i < 0) return esc(name);
+      return esc(name.slice(0, i)) + "<mark>" + esc(name.slice(i, i + q.length)) + "</mark>" + esc(name.slice(i + q.length));
+    }
+
+    function suggestionsFor(field, query) {
+      if (field === "origin") {
+        return {
+          head: query ? "Cities" : "Popular departure cities",
+          items: filter(allCities, query, function (c) { return c; }).map(function (c) {
+            return { city: c, meta: plural(cityRoutes[c], "route") };
+          }),
+          empty: 'No city matches "' + query + '"'
+        };
+      }
+      var from = knownCity(originInput.value);
+      if (from) {
+        var reachable = routes.filter(function (r) { return r[0] === from; }).map(function (r) {
+          return { city: r[1], meta: r[2] ? plural(r[2], "departure") : "No departures yet" };
+        });
+        return {
+          head: "Direct from " + from,
+          items: filter(reachable, query, function (x) { return x.city; }),
+          empty: query ? "No direct route from " + from + ' to "' + query + '"' : "No routes from " + from + " yet"
+        };
+      }
+      return {
+        head: query ? "Cities" : "Popular destinations",
+        items: filter(allCities, query, function (c) { return c; }).map(function (c) {
+          return { city: c, meta: plural(cityRoutes[c], "route") };
+        }),
+        empty: 'No city matches "' + query + '"'
+      };
+    }
+
+    function attach(input, field, onPick) {
+      var list = document.createElement("ul");
+      var listId = "ac-" + field;
+      list.id = listId;
+      list.className = "ac-list";
+      list.setAttribute("role", "listbox");
+      list.hidden = true;
+      document.body.appendChild(list);
+
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-autocomplete", "list");
+      input.setAttribute("aria-controls", listId);
+      input.setAttribute("aria-expanded", "false");
+
+      var items = [], active = -1;
+
+      function place() {
+        var box = (input.closest("label") || input).getBoundingClientRect();
+        list.style.left = box.left + "px";
+        list.style.top = box.bottom + 6 + "px";
+        list.style.width = Math.max(box.width, 240) + "px";
+        // keep it inside the screen on small phones
+        var overflow = box.left + Math.max(box.width, 240) - (window.innerWidth - 8);
+        if (overflow > 0) list.style.left = Math.max(8, box.left - overflow) + "px";
+      }
+      function setActive(i) {
+        var opts = list.querySelectorAll(".ac-item");
+        opts.forEach(function (el, k) {
+          el.classList.toggle("is-active", k === i);
+          el.setAttribute("aria-selected", k === i ? "true" : "false");
+        });
+        active = i;
+        if (i >= 0 && opts[i]) {
+          input.setAttribute("aria-activedescendant", opts[i].id);
+          opts[i].scrollIntoView({ block: "nearest" });
+        } else {
+          input.removeAttribute("aria-activedescendant");
+        }
+      }
+      function open() {
+        var query = input.value.trim();
+        var result = suggestionsFor(field, query);
+        items = result.items.slice(0, 8);
+        var html = '<li class="ac-head" role="presentation">' + esc(result.head) + "</li>";
+        if (!items.length) {
+          html += '<li class="ac-empty" role="presentation">' + esc(result.empty) + "</li>";
+        }
+        items.forEach(function (it, k) {
+          html += '<li class="ac-item" role="option" id="' + listId + "-" + k + '" data-index="' + k + '">' +
+            '<span class="ac-city">' + PIN + "<span>" + highlight(it.city, query) + "</span></span>" +
+            '<span class="ac-meta">' + esc(it.meta) + "</span></li>";
+        });
+        list.innerHTML = html;
+        place();
+        list.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+        setActive(query && items.length ? 0 : -1);
+      }
+      function close() {
+        list.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+        active = -1;
+      }
+      function pick(i) {
+        if (!items[i]) return;
+        input.value = items[i].city;
+        close();
+        if (onPick) onPick(items[i].city);
+      }
+
+      input.addEventListener("focus", open);
+      input.addEventListener("input", open);
+      input.addEventListener("blur", function () { setTimeout(close, 120); });
+      input.addEventListener("keydown", function (e) {
+        if (list.hidden && (e.key === "ArrowDown" || e.key === "ArrowUp")) { open(); e.preventDefault(); return; }
+        if (list.hidden) return;
+        if (e.key === "ArrowDown") { e.preventDefault(); setActive(Math.min(active + 1, items.length - 1)); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
+        else if (e.key === "Enter") {
+          if (active >= 0) { e.preventDefault(); pick(active); }
+          else { close(); }
+        }
+        else if (e.key === "Escape") { close(); }
+        else if (e.key === "Tab" && active >= 0) { pick(active); }
+      });
+      // mousedown fires before blur, so the click lands
+      list.addEventListener("mousedown", function (e) {
+        var li = e.target.closest(".ac-item");
+        if (li) { e.preventDefault(); pick(Number(li.dataset.index)); }
+      });
+      list.addEventListener("mousemove", function (e) {
+        var li = e.target.closest(".ac-item");
+        if (li && Number(li.dataset.index) !== active) setActive(Number(li.dataset.index));
+      });
+      window.addEventListener("resize", function () { if (!list.hidden) place(); });
+      window.addEventListener("scroll", function () { if (!list.hidden) place(); }, { passive: true });
+    }
+
+    attach(originInput, "origin", function () {
+      // Picking a departure city moves straight on to the destination
+      if (!destInput.value) destInput.focus();
+    });
+    attach(destInput, "destination", function () {
+      var date = document.querySelector('[data-hero-form] input[name="date"]');
+      if (date && !date.value) date.focus();
+    });
+  })();
 </script>
 
 {% endblock %}

@@ -1,0 +1,7 @@
+{# One seat on the bus map. Expects `seat` with number and is_booked. #}
+<button
+  type="button"
+  class="seat{% if seat.is_booked %} is-booked{% endif %}"
+  data-seat="{{ seat.number }}"
+  {% if seat.is_booked %}disabled aria-label="Seat {{ seat.number }}, already booked"{% else %}aria-label="Seat {{ seat.number }}" aria-pressed="false"{% endif %}
+>{{ seat.number }}</button>

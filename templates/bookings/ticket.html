@@ -1,0 +1,367 @@
+{% extends "dashboard/dashboard_base.html" %}
+{% load static %}
+
+{% block title %}Ticket {{ booking.reference }} | SWIIFT{% endblock %}
+
+{% block extra_css %}
+{# Ticket styles live here so the ticket looks the same on screen, in the PNG and on paper. #}
+<style>
+  .tk-stage {
+    background: #b9e5ec;
+    border-radius: 1rem;
+    padding: 2rem 1rem;
+  }
+  @media (min-width: 640px) {
+    .tk-stage { padding: 3rem 2.5rem; }
+  }
+
+  .tk {
+    position: relative;
+    max-width: 52rem;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    background: #ffffff;
+    border: 2px solid #3d231e;
+    border-radius: 1.5rem;
+    color: #3d231e;
+  }
+  @media (min-width: 640px) {
+    .tk { grid-template-columns: minmax(0, 1fr) 15.5rem; }
+  }
+
+  .tk-main {
+    padding: 1.75rem 1.5rem 1.75rem;
+    border-radius: calc(1.5rem - 2px) calc(1.5rem - 2px) 0 0;
+  }
+  @media (min-width: 640px) {
+    .tk-main {
+      padding: 2.5rem 2.75rem;
+      border-radius: calc(1.5rem - 2px) 0 0 calc(1.5rem - 2px);
+    }
+  }
+
+  .tk-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .tk-logo { height: 2.25rem; width: auto; display: block; }
+
+  .tk-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 2.1rem;
+    line-height: 1;
+    border: 1.5px solid #3d231e;
+    border-radius: 999px;
+    padding: 0 1.1rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .tk-pill.upcoming { background: #ffd33d; }
+  .tk-pill.completed { background: #f5f5f4; color: rgba(61, 35, 30, 0.75); }
+  .tk-pill.cancelled { background: #fef2f2; border-color: #b91c1c; color: #b91c1c; }
+
+  .tk-label {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(61, 35, 30, 0.6);
+  }
+  .tk-route {
+    margin: 0.35rem 0 1.75rem;
+    font-size: clamp(2rem, 6vw, 3.25rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .tk-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 1.5rem;
+  }
+  @media (min-width: 640px) {
+    .tk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  .tk-value {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 1.3rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  /* Tear-off stub */
+  .tk-stub {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.75rem 1.5rem;
+    background: #ffd33d;
+    border-top: 2px dashed #3d231e;
+    border-radius: 0 0 calc(1.5rem - 2px) calc(1.5rem - 2px);
+  }
+  @media (min-width: 640px) {
+    .tk-stub {
+      justify-content: space-between;
+      padding: 2.5rem 2rem 2rem;
+      border-top: 0;
+      border-left: 2px dashed #3d231e;
+      border-radius: 0 calc(1.5rem - 2px) calc(1.5rem - 2px) 0;
+    }
+  }
+  .tk-ref { font-size: 1.9rem; line-height: 1.1; margin-top: 0.3rem; letter-spacing: 0.01em; }
+  .tk-amount { font-size: 1.7rem; line-height: 1.1; margin-top: 0.3rem; }
+  .tk-barcode { position: relative; width: 100%; height: 72px; }
+  .tk-barcode span { position: absolute; top: 0; bottom: 0; background: #3d231e; }
+  .tk-caption { text-align: center; font-size: 0.85rem; margin-top: 0.5rem; }
+  .tk-void { opacity: 0.35; }
+
+  /* Notches where the stub tears off */
+  .tk-notch {
+    position: absolute;
+    width: 26px;
+    height: 13px;
+    background: #b9e5ec;
+    border: 2px solid #3d231e;
+  }
+  /* Phones: notches on the left and right edges */
+  .tk-notch.a {
+    left: -2px;
+    top: -14px;
+    width: 13px;
+    height: 26px;
+    border-left: 0;
+    border-radius: 0 13px 13px 0;
+  }
+  .tk-notch.b {
+    right: -2px;
+    top: -14px;
+    width: 13px;
+    height: 26px;
+    border-right: 0;
+    border-radius: 13px 0 0 13px;
+  }
+  /* Wider screens: notches on the top and bottom edges */
+  @media (min-width: 640px) {
+    .tk-notch.a {
+      left: -14px;
+      top: -2px;
+      width: 26px;
+      height: 13px;
+      border: 2px solid #3d231e;
+      border-top: 0;
+      border-radius: 0 0 13px 13px;
+    }
+    .tk-notch.b {
+      left: -14px;
+      right: auto;
+      top: auto;
+      bottom: -2px;
+      width: 26px;
+      height: 13px;
+      border: 2px solid #3d231e;
+      border-bottom: 0;
+      border-radius: 13px 13px 0 0;
+    }
+  }
+
+  .tk-actions button,
+  .tk-actions a {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  /* Print only the ticket */
+  @media print {
+    @page { margin: 12mm; }
+    body * { visibility: hidden !important; }
+    #ticket-stage, #ticket-stage * { visibility: visible !important; }
+    #ticket-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      padding: 0;
+      background: #ffffff;
+    }
+    .tk, .tk-stub, .tk-pill, .tk-notch, .tk-barcode span {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .tk-notch { background: #ffffff; }
+  }
+</style>
+{% endblock %}
+
+{% block dash %}
+<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <a href="{% url 'dashboard:bookings' %}" class="text-sm text-dark-cocoa/60 underline-offset-4 hover:underline">&larr; My bookings</a>
+    <h1 class="mt-2 font-serif text-3xl leading-tight text-dark-cocoa sm:text-4xl">Your ticket</h1>
+  </div>
+  {% if booking.status_key != "cancelled" %}
+  <div class="tk-actions flex gap-2">
+    <button type="button" id="download-ticket" class="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-dark-cocoa px-5 py-2.5 text-sm text-white transition hover:bg-dark-cocoa/90 sm:flex-none">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      Download
+    </button>
+    <button type="button" onclick="window.print()" class="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-dark-cocoa/25 px-5 py-2.5 text-sm text-dark-cocoa transition hover:border-dark-cocoa sm:flex-none">
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></svg>
+      Print
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+{% if booking.status_key == "cancelled" %}
+<p class="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+  This booking is {{ booking.status_label|lower }}. The ticket below is not valid for travel.
+</p>
+{% endif %}
+
+<div class="tk-stage" id="ticket-stage">
+  <article class="tk" aria-label="Bus ticket {{ booking.reference }}">
+    <div class="tk-main">
+      <div class="tk-head">
+        <img src="{% static 'images/logo.svg' %}" alt="SWIIFT" class="tk-logo" width="132" height="40" />
+        <span class="tk-pill {{ booking.status_key }}">{% if booking.status_key == "upcoming" %}Confirmed{% else %}{{ booking.status_label }}{% endif %}</span>
+      </div>
+
+      <span class="tk-label">Route</span>
+      <p class="tk-route">{{ booking.schedule.route.origin }} to {{ booking.schedule.route.destination }}</p>
+
+      <dl class="tk-grid">
+        <div>
+          <dt class="tk-label">Date</dt>
+          <dd class="tk-value">{{ booking.schedule.departure_date|date:"D, d M Y" }}</dd>
+        </div>
+        <div>
+          <dt class="tk-label">Departs</dt>
+          <dd class="tk-value">{{ booking.schedule.departure_time|time:"H:i" }}</dd>
+        </div>
+        <div>
+          <dt class="tk-label">Bus</dt>
+          <dd class="tk-value">{{ booking.schedule.bus.name_or_plate }}</dd>
+        </div>
+        <div>
+          <dt class="tk-label">Passenger</dt>
+          <dd class="tk-value">{{ passenger_name }}</dd>
+        </div>
+        <div>
+          <dt class="tk-label">Bus type</dt>
+          <dd class="tk-value">{{ booking.schedule.bus.get_bus_type_display }}</dd>
+        </div>
+        <div>
+          <dt class="tk-label">Seat{{ booking.seats_booked|pluralize }}</dt>
+          <dd class="tk-value">{{ booking.seat_numbers }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="tk-stub">
+      <span class="tk-notch a" aria-hidden="true"></span>
+      <span class="tk-notch b" aria-hidden="true"></span>
+
+      <div>
+        <span class="tk-label">Booking ref</span>
+        <p class="tk-ref">{{ booking.reference }}</p>
+      </div>
+      <div>
+        <span class="tk-label">Total paid</span>
+        <p class="tk-amount">&#8358;{{ booking.total_amount|floatformat:"2g" }}</p>
+      </div>
+      <div class="{% if booking.status_key == 'cancelled' %}tk-void{% endif %}">
+        {# Code 128 barcode of the booking reference; scans with standard readers #}
+        <div class="tk-barcode" role="img" aria-label="Barcode for {{ booking.reference }}">
+          {% for left, w in barcode_bars %}<span style="left: {{ left }}%; width: {{ w }}%;"></span>{% endfor %}
+        </div>
+        <p class="tk-caption">Show this ticket at boarding</p>
+      </div>
+    </div>
+  </article>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if booking.status_key != "cancelled" %}
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+  (function () {
+    var btn = document.getElementById("download-ticket");
+    var stage = document.getElementById("ticket-stage");
+    if (!btn || !stage) return;
+    var label = btn.innerHTML;
+    var filename = "SWIIFT-ticket-{{ booking.reference }}.png";
+
+    btn.addEventListener("click", function () {
+      // Without the image library (offline or blocked), fall back to Print / Save as PDF.
+      if (typeof window.html2canvas !== "function") {
+        window.print();
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Preparing...";
+
+      var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+      fontsReady
+        .then(function () {
+          // html2canvas often skips SVG images, so hand it the logo as a PNG instead.
+          var logo = stage.querySelector(".tk-logo");
+          var logoPng = null;
+          try {
+            var c = document.createElement("canvas");
+            c.width = Math.round(logo.clientWidth * 4);
+            c.height = Math.round(logo.clientHeight * 4);
+            c.getContext("2d").drawImage(logo, 0, 0, c.width, c.height);
+            logoPng = c.toDataURL("image/png");
+          } catch (e) { logoPng = null; }
+
+          // windowWidth renders the wide ticket layout even on a phone
+          return window.html2canvas(stage, {
+            scale: 2,
+            backgroundColor: "#b9e5ec",
+            windowWidth: 1200,
+            useCORS: true,
+            onclone: function (doc) {
+              var copy = doc.querySelector(".tk-logo");
+              if (copy && logoPng) {
+                copy.src = logoPng;
+                copy.style.width = logo.clientWidth + "px";
+                copy.style.height = logo.clientHeight + "px";
+              }
+            }
+          });
+        })
+        .then(function (canvas) {
+          canvas.toBlob(function (blob) {
+            var link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            setTimeout(function () {
+              URL.revokeObjectURL(link.href);
+              link.remove();
+            }, 1000);
+            if (window.showToast) { showToast("Ticket downloaded", "success"); }
+          }, "image/png");
+        })
+        .catch(function () {
+          if (window.showToast) { showToast("Could not create the image. Use Print to save as PDF.", "error"); }
+        })
+        .then(function () {
+          btn.disabled = false;
+          btn.innerHTML = label;
+        });
+    });
+  })();
+</script>
+{% endif %}
+{% endblock %}
