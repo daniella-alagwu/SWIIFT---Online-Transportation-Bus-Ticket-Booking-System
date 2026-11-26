@@ -1,26 +1,198 @@
-<header class="{% if overlay %}bg-transparent{% else %}border-b border-dark-cocoa/15 bg-pool-blue{% endif %}">
-  <nav class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-    <a href="{% url 'home' %}" class="font-serif text-2xl tracking-tight text-dark-cocoa">SWIIFT</a>
+{% load static %}
+<header
+  class="{% if overlay %}bg-transparent{% else %}border-b border-dark-cocoa/15 bg-pool-blue{% endif %}"
+>
+  <nav
+    class="relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4"
+  >
+    <a href="{% url 'home' %}" class="shrink-0" aria-label="SWIIFT home">
+      <img
+        src="{% static 'images/logo.svg' %}"
+        alt="SWIIFT"
+        width="132"
+        height="40"
+        class="h-9 w-auto"
+      />
+    </a>
 
-    <div class="flex flex-wrap items-center gap-6">
-      <a href="{% url 'routes' %}" class="nav-link">Routes</a>
-      <a href="{% url 'schedules' %}" class="nav-link">Schedules</a>
-      <a href="{% url 'manage_booking' %}" class="nav-link">Manage Booking</a>
+    {# Desktop links #}
+    <div class="hidden md:flex flex-wrap items-center gap-6">
+      <a href="{% url 'routes' %}" class="nav-link border-b border-transparent hover:border-dark-cocoa">Routes</a>
+      <a href="{% url 'schedules' %}" class="nav-link border-b border-transparent hover:border-dark-cocoa">Schedules</a>
+      <a href="{% url 'manage_booking' %}" class="nav-link border-b border-transparent hover:border-dark-cocoa">Manage Booking</a>
+      <a href="{% url 'contact' %}" class="nav-link border-b border-transparent hover:border-dark-cocoa">Contact</a>
 
       {% if request.user.is_authenticated %}
-        <a href="{% url 'dashboard:home' %}" class="nav-link">Dashboard</a>
-        <a href="{% url 'accounts:profile' %}" class="nav-link">Profile</a>
-        <button
-          type="button"
-          onclick="document.getElementById('logout-confirm-modal').style.display='flex'"
-          class="nav-button cursor-pointer"
-        >
-          Log out
-        </button>
+      <a href="{% url 'dashboard:home' %}" class="nav-link border-b border-transparent hover:border-dark-cocoa">Dashboard</a>
+      <a href="{% url 'accounts:profile' %}" class="nav-link border-b border-transparent hover:border-dark-cocoa">Profile</a>
+      <button
+        type="button"
+        onclick="
+          document.getElementById('logout-confirm-modal').style.display = 'flex'
+        "
+        class="nav-button border-b border-transparent hover:border-dark-cocoa cursor-pointer"
+      >
+        Log out
+      </button>
       {% else %}
-        <a href="{% url 'accounts:login' %}" class="nav-link">Sign in</a>
-        <a href="{% url 'accounts:register' %}" class="nav-button">Register</a>
+      <a href="{% url 'accounts:login' %}" class="nav-link border-b border-transparent hover:border-dark-cocoa">Sign in</a>
+      <a href="{% url 'accounts:register' %}" class="nav-button border-b border-transparent hover:border-dark-cocoa">Register</a>
+      {% endif %}
+    </div>
+
+    {# Mobile hamburger #}
+    <button
+      type="button"
+      id="mobile-menu-toggle"
+      class="relative z-50 md:hidden grid place-items-center size-11 rounded-md bg-dark-cocoa text-white cursor-pointer"
+      aria-controls="mobile-menu"
+      aria-expanded="false"
+      aria-label="Open menu"
+    >
+      <svg
+        data-icon="open"
+        class="size-6"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </svg>
+      <svg
+        data-icon="close"
+        class="size-6 hidden"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+
+    {# Mobile blur backdrop #}
+    <div
+      id="mobile-menu-backdrop"
+      class="md:hidden hidden fixed inset-0 z-40 bg-dark-cocoa/30 backdrop-blur-md"
+      aria-hidden="true"
+    ></div>
+
+    {# Mobile dropdown #}
+    <div
+      id="mobile-menu"
+      class="md:hidden hidden absolute left-6 right-6 top-full z-50 mt-1 rounded-lg border border-dark-cocoa bg-white p-2 shadow-lg"
+    >
+      <a
+        href="{% url 'routes' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Routes</a
+      >
+      <a
+        href="{% url 'schedules' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Schedules</a
+      >
+      <a
+        href="{% url 'manage_booking' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Manage Booking</a
+      >
+      <a
+        href="{% url 'contact' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Contact</a
+      >
+
+      <div class="my-2 h-px bg-dark-cocoa/15"></div>
+
+      {% if request.user.is_authenticated %}
+      <a
+        href="{% url 'dashboard:home' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Dashboard</a
+      >
+      <a
+        href="{% url 'accounts:profile' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Profile</a
+      >
+      <button
+        type="button"
+        onclick="
+          document.getElementById('logout-confirm-modal').style.display = 'flex'
+        "
+        class="mt-1 block w-full rounded-md border border-transparent bg-solar-yellow px-4 py-3 text-left text-sm uppercase tracking-[0.12em] text-dark-cocoa cursor-pointer hover:border-dark-cocoa"
+      >
+        Log out
+      </button>
+      {% else %}
+      <a
+        href="{% url 'accounts:login' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Sign in</a
+      >
+      <a
+        href="{% url 'accounts:register' %}"
+        class="mt-1 block rounded-md border border-transparent bg-solar-yellow px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+        >Register</a
+      >
       {% endif %}
     </div>
   </nav>
 </header>
+
+<script>
+  (function () {
+    var toggle = document.getElementById("mobile-menu-toggle");
+    var menu = document.getElementById("mobile-menu");
+    var backdrop = document.getElementById("mobile-menu-backdrop");
+    if (!toggle || !menu || toggle.dataset.ready) return;
+    toggle.dataset.ready = "1";
+
+    var iconOpen = toggle.querySelector('[data-icon="open"]');
+    var iconClose = toggle.querySelector('[data-icon="close"]');
+
+    function setOpen(open) {
+      menu.classList.toggle("hidden", !open);
+      if (backdrop) backdrop.classList.toggle("hidden", !open);
+      iconOpen.classList.toggle("hidden", open);
+      iconClose.classList.toggle("hidden", !open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+
+    toggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      setOpen(menu.classList.contains("hidden"));
+    });
+
+    if (backdrop) {
+      backdrop.addEventListener("click", function () {
+        setOpen(false);
+      });
+    }
+
+    // Close on outside click, Escape, or when a menu item is used.
+    document.addEventListener("click", function (event) {
+      if (!menu.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") setOpen(false);
+    });
+    menu.addEventListener("click", function (event) {
+      if (event.target.closest("a, button")) setOpen(false);
+    });
+
+    // Reset when the screen grows to desktop width.
+    window
+      .matchMedia("(min-width: 768px)")
+      .addEventListener("change", function (e) {
+        if (e.matches) setOpen(false);
+      });
+  })();
+</script>
