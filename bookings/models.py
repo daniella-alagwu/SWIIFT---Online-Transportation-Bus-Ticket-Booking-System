@@ -46,6 +46,8 @@ class BookedSeat(models.Model):
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="seat_items")
     schedule = models.ForeignKey(Schedule, on_delete=models.CASCADE, related_name="booked_seat_items")
     seat_number = models.PositiveIntegerField()
+    checked_in = models.BooleanField(default=False)
+    checked_in_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -56,4 +58,5 @@ class BookedSeat(models.Model):
         ]
 
     def __str__(self):
-        return f"Seat {self.seat_number} on {self.schedule}"
+        status = "Checked in" if self.checked_in else "Booked"
+        return f"Seat {self.seat_number} on {self.schedule} ({status})"

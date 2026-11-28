@@ -1,7 +1,9 @@
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import Q, Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -128,19 +130,24 @@ def schedule_manifest(request, pk):
     )
 
     seat_lookup = {}
+    checked_in_count = 0
     for item in seat_items:
         u = item.booking.user
         profile = getattr(u, "profile", None)
+        if item.checked_in:
+            checked_in_count += 1
         seat_lookup[item.seat_number] = {
             "seat_number": item.seat_number,
             "passenger_name": u.get_full_name() or u.username,
             "email": u.email or "-",
             "phone": profile.phone if profile and profile.phone else "-",
             "reference": item.booking.reference,
+            "checked_in": item.checked_in,
         }
 
+    total_seats = schedule.bus.total_seats or 0
     manifest_rows = []
-    for num in range(1, schedule.bus.total_seats + 1):
+    for num in range(1, total_seats + 1):
         if num in seat_lookup:
             manifest_rows.append({"occupied": True, **seat_lookup[num]})
         else:
@@ -152,11 +159,12 @@ def schedule_manifest(request, pk):
                     "email": "-",
                     "phone": "-",
                     "reference": "-",
+                    "checked_in": False,
                 }
             )
 
     booked_set = set(seat_lookup.keys())
-    bus_rows = _build_bus_rows(schedule.bus.total_seats, booked_set)
+    bus_rows = _build_bus_rows(total_seats, booked_set)
 
     context = {
         "schedule": schedule,
@@ -164,5 +172,38 @@ def schedule_manifest(request, pk):
         "bus_rows": bus_rows,
         "seat_lookup": seat_lookup,
         "booked_count": len(booked_set),
+        "checked_in_count": checked_in_count,
     }
     return render(request, "transport/schedule_manifest.html", context)
+
+
+@admin_required
+@require_POST
+def schedule_checkin_toggle(request, pk, seat_number):
+    schedule = get_object_or_404(Schedule, pk=pk)
+    with transaction.atomic():
+        seat_item = get_object_or_404(
+            BookedSeat.objects.select_for_update(),
+            schedule=schedule,
+            seat_number=seat_number,
+            booking__status=Booking.Status.CONFIRMED,
+        )
+
+        checked_in = not seat_item.checked_in
+        seat_item.checked_in = checked_in
+        seat_item.checked_in_at = timezone.now() if checked_in else None
+        seat_item.save(update_fields=["checked_in", "checked_in_at"])
+
+    checked_in_count = BookedSeat.objects.filter(
+        schedule=schedule,
+        booking__status=Booking.Status.CONFIRMED,
+        checked_in=True,
+    ).count()
+
+    return JsonResponse(
+        {
+            "seat_number": seat_item.seat_number,
+            "checked_in": seat_item.checked_in,
+            "checked_in_count": checked_in_count,
+        }
+    )

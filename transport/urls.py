@@ -19,6 +19,11 @@ urlpatterns = [
     path("schedules/<int:pk>/edit/", views.schedule_edit, name="schedule_edit"),
     path("schedules/<int:pk>/cancel/", views.schedule_cancel, name="schedule_cancel"),
     path("schedules/<int:pk>/manifest/", admin_dashboard_views.schedule_manifest, name="schedule_manifest"),
+    path(
+        "schedules/<int:pk>/manifest/seat/<int:seat_number>/checkin/",
+        admin_dashboard_views.schedule_checkin_toggle,
+        name="schedule_checkin_toggle",
+    ),
     path("bookings/", admin_dashboard_views.booking_list, name="booking_list"),
     path("bookings/<int:pk>/cancel/", admin_dashboard_views.booking_cancel_admin, name="booking_cancel"),
     path("users/", user_views.user_list, name="user_list"),

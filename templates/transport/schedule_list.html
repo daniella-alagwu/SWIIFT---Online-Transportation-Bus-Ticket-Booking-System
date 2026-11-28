@@ -81,7 +81,7 @@
         </td>
         <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
           <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Departure</span>
-          <span>{{ schedule.departure_date|date:"D, d M Y" }} at {{ schedule.departure_time|time:"H:i" }}</span>
+          <span>{{ schedule.departure_date|date:"D, d M Y" }} at {{ schedule.departure_time|time:"h:i A" }}</span>
         </td>
         <td class="flex items-center justify-between gap-4 py-1 lg:table-cell lg:px-4 lg:py-3">
           <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Fare</span>
