@@ -35,10 +35,10 @@
 
 <ul class="divide-y divide-dark-cocoa/10 rounded-lg border border-dark-cocoa/15">
   {% for s in schedules %}
-  <li class="grid gap-4 p-4 sm:p-5 md:grid-cols-[7rem_1fr_auto] md:items-center md:gap-6">
+  <li class="grid gap-4 p-4 sm:p-5 md:grid-cols-[8rem_1fr_auto] md:items-center md:gap-6">
     {# When #}
     <div class="flex items-baseline gap-3 md:block">
-      <p class="font-serif text-2xl leading-none text-dark-cocoa">{{ s.departure_time|time:"H:i" }}</p>
+      <p class="font-serif text-2xl leading-none text-dark-cocoa">{{ s.departure_time|time:"h:i A" }}</p>
       <p class="text-sm text-dark-cocoa/60 md:mt-1.5">{{ s.departure_date|date:"D j M" }}</p>
     </div>
 
