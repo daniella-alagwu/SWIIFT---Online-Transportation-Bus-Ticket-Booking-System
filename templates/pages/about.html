@@ -1,18 +1,311 @@
-{% extends "site_base.html" %}
+{% extends "base.html" %}
+{% load static %}
 
-{% block title %}About | SWIIFT{% endblock %}
-{% block page_title %}About SWIIFT{% endblock %}
-{% block page_intro %}The online bus ticket booking system for BASCODETECH.{% endblock %}
+{% block title %}About SWIIFT | BASCODETECH Transportation System{% endblock %}
 
-{% block page %}
-<div class="max-w-2xl space-y-4 text-[15px] leading-relaxed text-dark-cocoa/85">
-  <p>
-    Passengers search routes by origin, destination and travel date, see seat availability,
-    and book with a unique booking reference.
-  </p>
-  <p>
-    BASCODETECH staff manage routes, buses, schedules and fares, and track bookings from
-    one dashboard.
-  </p>
-</div>
+{% block content %}
+<style>
+  .swiift-about-hero {
+    background: linear-gradient(135deg, #f4f9fb 0%, #eef6f8 68%, #efe7e2 100%);
+    border-bottom: 1px solid #d8cfc9;
+    padding: 3.5rem 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .swiift-about-hero { padding: 4.5rem 2.5rem; }
+  }
+  @media (min-width: 1024px) {
+    .swiift-about-hero { padding: 5rem 5rem; }
+  }
+  .swiift-about-container {
+    max-width: 72rem;
+    margin: 0 auto;
+  }
+  .swiift-about-section {
+    padding: 3.5rem 1.25rem;
+    background-color: #ffffff;
+    color: #1e293b;
+  }
+  @media (min-width: 768px) {
+    .swiift-about-section { padding: 4.5rem 2.5rem; }
+  }
+  @media (min-width: 1024px) {
+    .swiift-about-section { padding: 4.5rem 5rem; }
+  }
+  .swiift-about-alt {
+    background-color: #faf8f6;
+    border-top: 1px solid #e7e0db;
+    border-bottom: 1px solid #e7e0db;
+  }
+  .swiift-about-story-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+  @media (min-width: 768px) {
+    .swiift-about-story-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 3.5rem;
+    }
+  }
+  .swiift-makers-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.75rem;
+  }
+  .swiift-maker-card {
+    background-color: #ffffff;
+    border: 1px solid #d8cfc9;
+    border-radius: 1rem;
+    padding: 2rem 1.5rem;
+    text-align: center;
+    width: 100%;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  @media (min-width: 640px) {
+    .swiift-maker-card {
+      width: calc(50% - 0.875rem);
+    }
+  }
+  @media (min-width: 1024px) {
+    .swiift-maker-card {
+      width: calc(33.333% - 1.2rem);
+    }
+  }
+  .swiift-maker-card:hover {
+    border-color: #1d4ed8;
+    transform: translateY(-2px);
+  }
+  .swiift-maker-avatar {
+    width: 7.5rem;
+    height: 7.5rem;
+    border-radius: 9999px;
+    margin: 0 auto 1.25rem;
+    overflow: hidden;
+    border: 3px solid #d5e8ef;
+    outline: 2px solid rgba(122, 79, 59, 0.22);
+    outline-offset: 3px;
+    background: linear-gradient(135deg, #eef6f8 0%, #efe7e2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .swiift-maker-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .swiift-maker-initials {
+    font-family: 'DM Serif Display', Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #3d231e;
+    letter-spacing: 0.04em;
+  }
+  .swiift-about-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem 1.65rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+</style>
+
+<!-- About Page Hero -->
+<section class="swiift-about-hero text-slate-900">
+    <div class="swiift-about-container">
+        <p class="text-xs font-semibold uppercase tracking-widest text-[#5c3c2e] mb-3">
+            BASCODETECH Transportation System / About Us
+        </p>
+        <h1 class="font-serif text-4xl sm:text-5xl font-bold text-[#0f2942] tracking-tight mb-5 max-w-3xl leading-tight">
+            Rethinking intercity bus travel with clarity and reliability.
+        </h1>
+        <p class="text-base sm:text-lg text-slate-700 max-w-2xl leading-relaxed">
+            SWIIFT connects travelers across major regional corridors through straightforward seat selection,
+            transparent departure schedules, and dependable terminal operations.
+        </p>
+    </div>
+</section>
+
+<!-- Mission & How We Operate -->
+<section class="swiift-about-section">
+    <div class="swiift-about-container">
+        <div class="swiift-about-story-grid">
+            <div>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#0f2942] mb-4 pb-2 border-b border-[#d8cfc9]">
+                    Why We Built SWIIFT
+                </h2>
+                <p class="text-sm sm:text-base text-slate-700 leading-relaxed mb-4">
+                    Booking an intercity bus shouldn't require guesswork at crowded terminals or uncertainty over
+                    departure times. We created SWIIFT under the BASCODETECH Transportation System to bring structured,
+                    predictable digital ticketing to everyday regional travel.
+                </p>
+                <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+                    From high-demand routes like Lagos to Abuja and Lagos to Ibadan, to northern and southern links
+                    such as Abuja to Kaduna and Port Harcourt to Lagos, every trip is organized around clear seat
+                    availability and upfront fares.
+                </p>
+            </div>
+
+            <div>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#0f2942] mb-4 pb-2 border-b border-[#d8cfc9]">
+                    Our Commitment to Passengers
+                </h2>
+                <p class="text-sm sm:text-base text-slate-700 leading-relaxed mb-4">
+                    Every schedule listed on SWIIFT is paired with verified fleet assignments and live seat tracking
+                    so passengers know exactly which coach they are boarding before arriving at the terminal.
+                </p>
+                <p class="text-sm sm:text-base text-[#5c3c2e] leading-relaxed">
+                    Whether you are commuting between cities for work, visiting family, or planning ahead for seasonal
+                    travel, our focus stays simple: search routes, choose your seat, and travel with confidence.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Makers of the App (5 Makers Section) -->
+<section class="swiift-about-section swiift-about-alt">
+    <div class="swiift-about-container">
+        <div class="max-w-2xl mx-auto text-center mb-12">
+            <p class="text-xs font-semibold uppercase tracking-widest text-[#1d4ed8] mb-2">
+                The Team Behind SWIIFT
+            </p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-[#0f2942] mb-3">
+                Meet the Makers
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                SWIIFT was designed, engineered, and built by five women committed to delivering practical,
+                passenger-first transit software.
+            </p>
+        </div>
+
+        <div class="swiift-makers-grid">
+
+            <!-- Maker 1: Daniella Alagwu -->
+            <div class="swiift-maker-card">
+                <div class="swiift-maker-avatar">
+                    <img src="{% static 'images/team/maker-1.jpg' %}" alt="Daniella Alagwu"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <span class="swiift-maker-initials" style="display: none;">DA</span>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-[#0f2942] mb-1">
+                    Daniella Alagwu
+                </h3>
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#1d4ed8] mb-3">
+                    Co-Creator & Frontend Architecture
+                </p>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Led interface design, editorial typography, responsive layouts, and interactive booking flows across SWIIFT.
+                </p>
+            </div>
+
+            <!-- Maker 2: Backend Systems -->
+            <div class="swiift-maker-card">
+                <div class="swiift-maker-avatar">
+                    <img src="{% static 'images/team/maker-2.jpg' %}" alt="Maker Two"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <span class="swiift-maker-initials" style="display: none;">M2</span>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-[#0f2942] mb-1">
+                    Maker Two Name
+                </h3>
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#1d4ed8] mb-3">
+                    Backend Systems & Architecture
+                </p>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Engineered core database models, route queries, departure scheduling logic, and booking workflows.
+                </p>
+            </div>
+
+            <!-- Maker 3: Admin Systems -->
+            <div class="swiift-maker-card">
+                <div class="swiift-maker-avatar">
+                    <img src="{% static 'images/team/maker-3.jpg' %}" alt="Maker Three"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <span class="swiift-maker-initials" style="display: none;">M3</span>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-[#0f2942] mb-1">
+                    Maker Three Name
+                </h3>
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#1d4ed8] mb-3">
+                    Admin Panel & Fleet Management
+                </p>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Built staff management tools, route controls, bus assignments, and administrative oversight panels.
+                </p>
+            </div>
+
+            <!-- Maker 4: Authentication -->
+            <div class="swiift-maker-card">
+                <div class="swiift-maker-avatar">
+                    <img src="{% static 'images/team/maker-4.jpg' %}" alt="Maker Four"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <span class="swiift-maker-initials" style="display: none;">M4</span>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-[#0f2942] mb-1">
+                    Maker Four Name
+                </h3>
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#1d4ed8] mb-3">
+                    Authentication & Access Control
+                </p>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Implemented user registration, secure sign-in, role permissions, and passenger account protection.
+                </p>
+            </div>
+
+            <!-- Maker 5: Operations & Quality Assurance -->
+            <div class="swiift-maker-card">
+                <div class="swiift-maker-avatar">
+                    <img src="{% static 'images/team/maker-5.jpg' %}" alt="Maker Five"
+                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                    <span class="swiift-maker-initials" style="display: none;">M5</span>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-[#0f2942] mb-1">
+                    Maker Five Name
+                </h3>
+                <p class="text-xs font-semibold uppercase tracking-wider text-[#1d4ed8] mb-3">
+                    Operations & Quality Assurance
+                </p>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    Validated end-to-end booking flows, terminal readiness, and consistent service standards across routes.
+                </p>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- Bottom Call to Action -->
+<section class="swiift-about-section">
+    <div class="swiift-about-container text-center max-w-2xl mx-auto">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#0f2942] mb-3">
+            Ready to plan your next trip?
+        </h2>
+        <p class="text-sm sm:text-base text-slate-600 mb-6 leading-relaxed">
+            Browse active intercity routes, check upcoming departure times, or reach out to our team if you need assistance.
+        </p>
+        <div class="flex flex-wrap justify-center gap-3">
+            <a href="{% url 'schedules' %}"
+                class="swiift-about-cta bg-[#1d4ed8] text-white hover:bg-[#1e40af]">
+                View Schedules
+            </a>
+            <a href="{% url 'routes' %}"
+                class="swiift-about-cta border border-[#d8cfc9] bg-[#f4f9fb] text-[#0f2942] hover:border-[#1d4ed8] hover:text-[#1d4ed8]">
+                Explore Routes
+            </a>
+            <a href="{% url 'contact' %}"
+                class="swiift-about-cta border border-[#d8cfc9] bg-white text-[#5c3c2e] hover:border-[#1d4ed8] hover:text-[#1d4ed8]">
+                Contact Us
+            </a>
+        </div>
+    </div>
+</section>
 {% endblock %}
