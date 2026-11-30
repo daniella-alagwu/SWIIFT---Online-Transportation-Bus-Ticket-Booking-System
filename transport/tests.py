@@ -12,6 +12,8 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import EmailOTP, Profile
+
 from .models import Bus, Route, Schedule
 
 User = get_user_model()
@@ -879,6 +881,81 @@ class AccessControlTests(TestCase):
             with self.subTest(name=name):
                 response = self.client.post(reverse(f"transport:{name}", args=[9999]))
                 self.assertEqual(response.status_code, 404)
+
+
+class SupportAdminTests(TestCase):
+    def setUp(self):
+        self.superadmin = User.objects.create_user(
+            "superadmin", email="superadmin@example.com", password="StrongPass123", is_superuser=True
+        )
+        self.support_admin = User.objects.create_user(
+            "existing-admin", email="existing@example.com", password="StrongPass123", is_staff=True
+        )
+        self.create_url = reverse("transport:support_admin_create")
+        self.client.force_login(self.superadmin)
+
+    def support_admin_data(self, **overrides):
+        data = {
+            "full_name": "Mercy Support",
+            "email": "mercy.support@example.com",
+            "phone": "+2348012345678",
+            "password1": "A-strong-support-password-98",
+            "password2": "A-strong-support-password-98",
+        }
+        data.update(overrides)
+        return data
+
+    def test_superadmin_creates_unverified_staff_and_sends_verification_code(self):
+        with patch("accounts.otp._send_code_email") as send_code:
+            response = self.client.post(self.create_url, self.support_admin_data())
+
+        self.assertRedirects(
+            response, reverse("transport:user_list"), fetch_redirect_response=False
+        )
+        user = User.objects.get(email="mercy.support@example.com")
+        self.assertTrue(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertFalse(user.profile.is_email_verified)
+        self.assertTrue(
+            EmailOTP.objects.filter(user=user, purpose=EmailOTP.Purpose.VERIFY).exists()
+        )
+        send_code.assert_called_once()
+
+    def test_unverified_support_admin_cannot_sign_in_or_access_dashboard(self):
+        with patch("accounts.otp._send_code_email"):
+            self.client.post(self.create_url, self.support_admin_data())
+        self.client.logout()
+
+        response = self.client.post(
+            reverse("accounts:login"),
+            {"email": "mercy.support@example.com", "password": "A-strong-support-password-98"},
+        )
+        self.assertRedirects(
+            response, reverse("accounts:verify_email"), fetch_redirect_response=False
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        user = User.objects.get(email="mercy.support@example.com")
+        self.client.force_login(user)
+        response = self.client.get(reverse("transport:index"))
+        self.assertRedirects(
+            response, reverse("accounts:verify_email"), fetch_redirect_response=False
+        )
+        self.assertEqual(self.client.session["verify_email"], user.email)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_support_admin_cannot_create_or_promote_an_admin(self):
+        self.client.force_login(self.support_admin)
+        response = self.client.get(self.create_url)
+        self.assertEqual(response.status_code, 403)
+
+        passenger = User.objects.create_user("passenger", password="StrongPass123")
+        response = self.client.post(reverse("transport:user_toggle_role", args=[passenger.pk]))
+        self.assertRedirects(
+            response, reverse("transport:user_list"), fetch_redirect_response=False
+        )
+        passenger.refresh_from_db()
+        self.assertFalse(passenger.is_staff)
 
 
 class InputAbuseTests(TestCase):

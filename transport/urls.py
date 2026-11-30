@@ -6,6 +6,7 @@ app_name = "transport"
 
 urlpatterns = [
     path("", admin_dashboard_views.admin_overview, name="index"),
+    path("support-admins/add/", admin_dashboard_views.support_admin_create, name="support_admin_create"),
     path("routes/", views.route_list, name="route_list"),
     path("routes/add/", views.route_create, name="route_create"),
     path("routes/<int:pk>/edit/", views.route_edit, name="route_edit"),
