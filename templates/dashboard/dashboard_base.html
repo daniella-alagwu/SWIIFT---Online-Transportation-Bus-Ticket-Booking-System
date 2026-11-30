@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 {% load static %}
 
@@ -6,7 +7,6 @@
 {% block body_class %}bg-white{% endblock %}
 
 {% block content %}
-{# Layout rules live here so the dashboard does not depend on a Tailwind rebuild. #}
 <style>
   .dash-sidebar {
     position: fixed;
@@ -21,6 +21,7 @@
     border-right: 1px solid rgba(61, 35, 30, 0.1);
     overflow-y: auto;
   }
+
   .dash-topbar {
     position: sticky;
     top: 0;
@@ -28,9 +29,11 @@
     background: rgba(255, 255, 255, 0.96);
     border-bottom: 1px solid rgba(61, 35, 30, 0.1);
   }
+
   .dash-main {
     padding-bottom: 7rem;
   }
+
   .dash-bottomnav {
     position: fixed;
     left: 0;
@@ -41,28 +44,46 @@
     border-top: 1px solid rgba(61, 35, 30, 0.1);
     padding-bottom: env(safe-area-inset-bottom);
   }
+
   .dash-bottomnav > div {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+
   /* ---- Blue accents ---- */
   .dash-sidebar { background: #f4fbfc; }
-  .dash-sidebar-brand { background: #b9e5ec; border-bottom: 1px solid rgba(61, 35, 30, 0.12); }
-  .dash-link { color: #3d231e; transition: background-color 150ms ease; }
+  .dash-sidebar-brand {
+    background: #b9e5ec;
+    border-bottom: 1px solid rgba(61, 35, 30, 0.12);
+  }
+
+  .dash-link {
+    color: #3d231e;
+    transition: background-color 150ms ease;
+  }
+
   .dash-link:hover { background: #e3f4f7; }
+
   .dash-link.is-active {
     background: #b9e5ec;
     color: #3d231e;
     box-shadow: inset 3px 0 0 #3d231e;
   }
-  .dash-topbar { background: #b9e5ec; border-bottom-color: rgba(61, 35, 30, 0.15); }
+
+  .dash-topbar {
+    background: #b9e5ec;
+    border-bottom-color: rgba(61, 35, 30, 0.15);
+  }
+
   .dash-bottomnav a[aria-current="page"] svg {
     box-sizing: content-box;
     padding: 3px 16px;
     border-radius: 999px;
     background: #b9e5ec;
   }
+
   .dash-card-head { background: #f1f9fa; }
+
   .dash-chip {
     display: grid;
     place-items: center;
@@ -72,11 +93,17 @@
     background: #b9e5ec;
     color: #3d231e;
   }
-  .dash-chip svg { width: 1.15rem; height: 1.15rem; }
+
+  .dash-chip svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
   .dash-hero {
     background: #b9e5ec;
     background-image: linear-gradient(135deg, #b9e5ec 0%, #d8f0f4 100%);
   }
+
   .dash-avatar {
     display: grid;
     place-items: center;
@@ -91,53 +118,122 @@
 
   @media (min-width: 1024px) {
     .dash-sidebar { display: flex; }
+
     .dash-topbar,
     .dash-bottomnav { display: none; }
+
     .dash-main {
       padding-left: 16rem;
       padding-bottom: 0;
     }
   }
 </style>
-{% with view=request.resolver_match.view_name %}{% if view == 'bookings:ticket' %}{% firstof 'dashboard:bookings' as view %}{% endif %}
+
+{% with view=request.resolver_match.view_name %}
+{% if view == 'bookings:ticket' %}
+  {% firstof 'dashboard:bookings' as view %}
+{% endif %}
+
 <div class="min-h-screen">
 
   {# Desktop sidebar #}
   <aside class="dash-sidebar">
+
     <div class="dash-sidebar-brand mb-4 px-6 pb-5 pt-6">
       <a href="{% url 'home' %}" aria-label="SWIIFT home">
-        <img src="{% static 'images/logo.svg' %}" alt="SWIIFT" width="132" height="40" class="h-9 w-auto" />
+        <img
+          src="{% static 'images/logo.svg' %}"
+          alt="SWIIFT"
+          width="132"
+          height="40"
+          class="h-9 w-auto"
+        />
       </a>
     </div>
 
     <nav class="flex-1 space-y-1 px-3" aria-label="Dashboard">
-      <a href="{% url 'dashboard:home' %}" class="flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition dash-link{% if view == 'dashboard:home' %} is-active{% endif %}" {% if view == 'dashboard:home' %}aria-current="page"{% endif %}>
-        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+
+      <a
+        href="{% url 'dashboard:home' %}"
+        class="flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition dash-link{% if view == 'dashboard:home' %} is-active{% endif %}"
+        {% if view == 'dashboard:home' %}aria-current="page"{% endif %}
+      >
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>
+        </svg>
         Overview
       </a>
-      <a href="{% url 'dashboard:bookings' %}" class="flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition dash-link{% if view == 'dashboard:bookings' %} is-active{% endif %}" {% if view == 'dashboard:bookings' %}aria-current="page"{% endif %}>
-        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 5v12" stroke-dasharray="2 2"/></svg>
+
+      <a
+        href="{% url 'dashboard:bookings' %}"
+        class="flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition dash-link{% if view == 'dashboard:bookings' %} is-active{% endif %}"
+        {% if view == 'dashboard:bookings' %}aria-current="page"{% endif %}
+      >
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/>
+          <path d="M14 5v12" stroke-dasharray="2 2"/>
+        </svg>
         My bookings
       </a>
-      <a href="{% url 'schedules' %}" class="dash-link flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px]">
-        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+
+      {# Notifications link #}
+      <a
+        href="{% url 'dashboard:notifications' %}"
+        class="flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition dash-link{% if view == 'dashboard:notifications' %} is-active{% endif %}"
+        {% if view == 'dashboard:notifications' %}aria-current="page"{% endif %}
+      >
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+          <path d="M10 21h4"/>
+        </svg>
+        Notifications
+      </a>
+
+      <a
+        href="{% url 'schedules' %}"
+        class="dash-link flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px]"
+      >
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.5-3.5"/>
+        </svg>
         Book a trip
       </a>
-      <a href="{% url 'accounts:profile' %}" class="flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition dash-link{% if view == 'accounts:profile' %} is-active{% endif %}" {% if view == 'accounts:profile' %}aria-current="page"{% endif %}>
-        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+
+      <a
+        href="{% url 'accounts:profile' %}"
+        class="flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px] transition dash-link{% if view == 'accounts:profile' %} is-active{% endif %}"
+        {% if view == 'accounts:profile' %}aria-current="page"{% endif %}
+      >
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 21a8 8 0 0 1 16 0"/>
+        </svg>
         Profile
       </a>
+
     </nav>
 
     <div class="space-y-1 border-t border-dark-cocoa/10 px-3 py-4">
+
       <a href="{% url 'home' %}" class="dash-link flex items-center gap-3 rounded-md px-3 py-2.5 text-[15px]">
-        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M11 6l-6 6 6 6"/>
+        </svg>
         Back to website
       </a>
-      <button type="button" onclick="document.getElementById('logout-confirm-modal').style.display='flex'" class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left text-[15px] text-red-700 transition hover:bg-red-50">
-        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+
+      <button
+        type="button"
+        onclick="document.getElementById('logout-confirm-modal').style.display='flex'"
+        class="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-left text-[15px] text-red-700 transition hover:bg-red-50"
+      >
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>
+        </svg>
         Log out
       </button>
+
     </div>
   </aside>
 
@@ -145,7 +241,13 @@
   <header class="dash-topbar">
     <div class="flex h-14 items-center px-4">
       <a href="{% url 'home' %}" aria-label="SWIIFT home">
-        <img src="{% static 'images/logo.svg' %}" alt="SWIIFT" width="132" height="40" class="h-7 w-auto" />
+        <img
+          src="{% static 'images/logo.svg' %}"
+          alt="SWIIFT"
+          width="132"
+          height="40"
+          class="h-7 w-auto"
+        />
       </a>
     </div>
   </header>
@@ -159,24 +261,55 @@
   {# Phone bottom nav #}
   <nav class="dash-bottomnav" aria-label="Dashboard">
     <div>
-      <a href="{% url 'dashboard:home' %}" class="flex flex-col items-center gap-1 py-2.5 text-[11px] {% if view == 'dashboard:home' %}text-dark-cocoa{% else %}text-dark-cocoa/50{% endif %}" {% if view == 'dashboard:home' %}aria-current="page"{% endif %}>
-        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{% if view == 'dashboard:home' %}2.2{% else %}1.8{% endif %}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+
+      <a
+        href="{% url 'dashboard:home' %}"
+        class="flex flex-col items-center gap-1 py-2.5 text-[11px] {% if view == 'dashboard:home' %}text-dark-cocoa{% else %}text-dark-cocoa/50{% endif %}"
+        {% if view == 'dashboard:home' %}aria-current="page"{% endif %}
+      >
+        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{% if view == 'dashboard:home' %}2.2{% else %}1.8{% endif %}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>
+        </svg>
         Overview
       </a>
-      <a href="{% url 'dashboard:bookings' %}" class="flex flex-col items-center gap-1 py-2.5 text-[11px] {% if view == 'dashboard:bookings' %}text-dark-cocoa{% else %}text-dark-cocoa/50{% endif %}" {% if view == 'dashboard:bookings' %}aria-current="page"{% endif %}>
-        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{% if view == 'dashboard:bookings' %}2.2{% else %}1.8{% endif %}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg>
+
+      <a
+        href="{% url 'dashboard:bookings' %}"
+        class="flex flex-col items-center gap-1 py-2.5 text-[11px] {% if view == 'dashboard:bookings' %}text-dark-cocoa{% else %}text-dark-cocoa/50{% endif %}"
+        {% if view == 'dashboard:bookings' %}aria-current="page"{% endif %}
+      >
+        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{% if view == 'dashboard:bookings' %}2.2{% else %}1.8{% endif %}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/>
+        </svg>
         Bookings
       </a>
-      <a href="{% url 'schedules' %}" class="flex flex-col items-center gap-1 py-2.5 text-[11px] text-dark-cocoa/50">
-        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+
+      <a
+        href="{% url 'schedules' %}"
+        class="flex flex-col items-center gap-1 py-2.5 text-[11px] text-dark-cocoa/50"
+      >
+        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.5-3.5"/>
+        </svg>
         Book
       </a>
-      <a href="{% url 'accounts:profile' %}" class="flex flex-col items-center gap-1 py-2.5 text-[11px] {% if view == 'accounts:profile' %}text-dark-cocoa{% else %}text-dark-cocoa/50{% endif %}" {% if view == 'accounts:profile' %}aria-current="page"{% endif %}>
-        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{% if view == 'accounts:profile' %}2.2{% else %}1.8{% endif %}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+
+      <a
+        href="{% url 'accounts:profile' %}"
+        class="flex flex-col items-center gap-1 py-2.5 text-[11px] {% if view == 'accounts:profile' %}text-dark-cocoa{% else %}text-dark-cocoa/50{% endif %}"
+        {% if view == 'accounts:profile' %}aria-current="page"{% endif %}
+      >
+        <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{% if view == 'accounts:profile' %}2.2{% else %}1.8{% endif %}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 21a8 8 0 0 1 16 0"/>
+        </svg>
         Profile
       </a>
+
     </div>
   </nav>
+
 </div>
 {% endwith %}
 {% endblock %}
