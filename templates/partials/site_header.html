@@ -1,3 +1,4 @@
+
 {% load static %}
 <header
   class="{% if overlay %}bg-transparent{% else %}border-b border-dark-cocoa/15 bg-pool-blue{% endif %}"
@@ -15,7 +16,7 @@
       />
     </a>
 
-    {# Desktop links (1024px and wider) #}
+    {# Desktop links #}
     <div class="hidden lg:flex items-center gap-7">
       <a href="{% url 'routes' %}" class="nav-link">Routes</a>
       <a href="{% url 'schedules' %}" class="nav-link">Schedules</a>
@@ -23,13 +24,14 @@
       <a href="{% url 'contact' %}" class="nav-link">Contact</a>
 
       {% if request.user.is_authenticated %}
+      <a href="{% url 'transport:passenger_notifications' %}" class="nav-link">
+        Notifications
+      </a>
       <a href="{% url 'dashboard:home' %}" class="nav-link">Dashboard</a>
       <a href="{% url 'accounts:profile' %}" class="nav-link">Profile</a>
       <button
         type="button"
-        onclick="
-          document.getElementById('logout-confirm-modal').style.display = 'flex'
-        "
+        onclick="document.getElementById('logout-confirm-modal').style.display = 'flex'"
         class="nav-button cursor-pointer"
       >
         Log out
@@ -42,12 +44,12 @@
 
     <div class="flex items-center gap-3 lg:hidden">
       {% if not request.user.is_authenticated %}
-      <a href="{% url 'accounts:login' %}" class="nav-link max-[359px]:hidden"
-        >Sign in</a
-      >
-      <a href="{% url 'accounts:register' %}" class="nav-button nav-button-sm"
-        >Register</a
-      >
+      <a href="{% url 'accounts:login' %}" class="nav-link max-[359px]:hidden">
+        Sign in
+      </a>
+      <a href="{% url 'accounts:register' %}" class="nav-button nav-button-sm">
+        Register
+      </a>
       {% endif %}
 
       <button
@@ -100,42 +102,44 @@
       <a
         href="{% url 'routes' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Routes</a
-      >
+      >Routes</a>
+
       <a
         href="{% url 'schedules' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Schedules</a
-      >
+      >Schedules</a>
+
       <a
         href="{% url 'manage_booking' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Bookings</a
-      >
+      >Bookings</a>
+
       <a
         href="{% url 'contact' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Contact</a
-      >
+      >Contact</a>
 
       <div class="my-2 h-px bg-dark-cocoa/15"></div>
 
       {% if request.user.is_authenticated %}
       <a
+        href="{% url 'transport:passenger_notifications' %}"
+        class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
+      >Notifications</a>
+
+      <a
         href="{% url 'dashboard:home' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Dashboard</a
-      >
+      >Dashboard</a>
+
       <a
         href="{% url 'accounts:profile' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Profile</a
-      >
+      >Profile</a>
+
       <button
         type="button"
-        onclick="
-          document.getElementById('logout-confirm-modal').style.display = 'flex'
-        "
+        onclick="document.getElementById('logout-confirm-modal').style.display = 'flex'"
         class="block w-full rounded-md border border-transparent px-4 py-3 text-left text-sm uppercase tracking-[0.12em] text-dark-cocoa cursor-pointer hover:border-dark-cocoa"
       >
         Log out
@@ -144,13 +148,12 @@
       <a
         href="{% url 'accounts:login' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Sign in</a
-      >
+      >Sign in</a>
+
       <a
         href="{% url 'accounts:register' %}"
         class="block rounded-md border border-transparent px-4 py-3 text-sm uppercase tracking-[0.12em] text-dark-cocoa hover:border-dark-cocoa"
-        >Register</a
-      >
+      >Register</a>
       {% endif %}
     </div>
   </nav>
@@ -161,6 +164,7 @@
     var toggle = document.getElementById("mobile-menu-toggle");
     var menu = document.getElementById("mobile-menu");
     var backdrop = document.getElementById("mobile-menu-backdrop");
+
     if (!toggle || !menu || toggle.dataset.ready) return;
     toggle.dataset.ready = "1";
 
@@ -187,27 +191,29 @@
       });
     }
 
-    // Close on outside click, Escape, or when a menu item is used.
     document.addEventListener("click", function (event) {
-      if (!menu.contains(event.target) && !toggle.contains(event.target))
+      if (!menu.contains(event.target) && !toggle.contains(event.target)) {
         setOpen(false);
+      }
     });
+
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape") setOpen(false);
     });
+
     menu.addEventListener("click", function (event) {
       if (event.target.closest("a, button")) setOpen(false);
     });
 
-    // Reset when the screen grows to desktop width.
     var desktop = window.matchMedia("(min-width: 1024px)");
-    var onChange = function (e) {
-      if (e.matches) setOpen(false);
+    var onChange = function (event) {
+      if (event.matches) setOpen(false);
     };
+
     if (desktop.addEventListener) {
       desktop.addEventListener("change", onChange);
     } else if (desktop.addListener) {
-      desktop.addListener(onChange); // older Safari
+      desktop.addListener(onChange);
     }
   })();
 </script>
