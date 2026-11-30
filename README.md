@@ -4,6 +4,7 @@ A web-based bus ticket booking and schedule management platform developed for **
 
 ## Core Capabilities
 - **Role-Based Access Control (RBAC):** Separate workflows and permissions for **Passengers** and **Administrators** (BASCODETECH staff).
+- **Support Admin Provisioning:** Superadmins can create support-admin accounts; support admins must verify their email before accessing the dashboard.
 - **Route, Bus & Schedule Management:** Admins configure active routes, register buses and seat capacities, set departure dates, times, and fares, and track remaining seats.
 - **Trip Search & Seat Booking:** Passengers search by origin, destination, and travel date, view matching schedules and seat availability, book tickets with unique booking references, and prevent overbooking.
 - **Booking History & Cancellations:** Passengers review past and upcoming trips and cancel eligible reservations before the defined cut-off time to release seats back into availability.

@@ -5,15 +5,37 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Q, Sum
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts.models import EmailOTP
+from accounts.otp import issue_otp
 from bookings.models import BookedSeat, Booking
 from bookings.views import _build_bus_rows
+from .forms import SupportAdminForm
+from .models import Bus, Route, Schedule
 from .models import Bus, PassengerNotification, Route, Schedule
 from .permissions import admin_required
+
+
+@admin_required
+def support_admin_create(request):
+    if not request.user.is_superuser:
+        return HttpResponseForbidden()
+
+    form = SupportAdminForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        issue_otp(user, EmailOTP.Purpose.VERIFY)
+        messages.success(
+            request,
+            f"Support admin created. A verification code was sent to {user.email}.",
+        )
+        return redirect("transport:user_list")
+
+    return render(request, "transport/support_admin_form.html", {"form": form})
 
 
 @admin_required

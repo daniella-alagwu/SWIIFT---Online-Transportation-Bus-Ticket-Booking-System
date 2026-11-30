@@ -1,0 +1,34 @@
+{% extends "transport/base_admin.html" %}
+
+{% block title %}Create Support Admin | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="mx-auto max-w-2xl">
+  <div class="mb-6">
+    <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">Administration</p>
+    <h1 class="font-serif text-4xl font-semibold text-dark-cocoa">Create support admin</h1>
+    <p class="mt-2 text-sm text-dark-cocoa/75">The new admin must verify their email before they can access the dashboard.</p>
+  </div>
+
+  <form method="post" class="space-y-5 rounded-xl border border-dark-cocoa bg-white p-6" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-semibold text-dark-cocoa">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<p class="mt-1 text-xs text-dark-cocoa/70">{{ field.help_text }}</p>{% endif %}
+      {% for error in field.errors %}<p class="mt-1 text-sm text-red-700">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    {% for error in form.non_field_errors %}<p class="text-sm text-red-700">{{ error }}</p>{% endfor %}
+    <div class="flex flex-wrap gap-3 pt-2">
+      <button type="submit" class="cursor-pointer rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-2.5 text-sm font-semibold text-dark-cocoa hover:brightness-95">
+        Create support admin
+      </button>
+      <a href="{% url 'transport:user_list' %}" class="rounded-lg border border-dark-cocoa px-5 py-2.5 text-sm font-semibold text-dark-cocoa hover:bg-pool-blue">
+        Cancel
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

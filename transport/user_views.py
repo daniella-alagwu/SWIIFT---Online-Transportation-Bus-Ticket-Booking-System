@@ -173,6 +173,8 @@ def user_toggle_role(request, pk):
             "You cannot change your own admin role.",
         )
         return redirect("transport:user_list")
+    if not request.user.is_superuser:
+        messages.error(request, "Only a superadmin can change admin roles.")
 
     if target_user.is_superuser and not request.user.is_superuser:
         messages.error(

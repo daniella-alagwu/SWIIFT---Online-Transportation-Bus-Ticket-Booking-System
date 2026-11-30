@@ -3,11 +3,16 @@
 {% block title %}Users | SWIIFT{% endblock %}
 
 {% block page %}
-<div class="mb-6 flex items-end justify-between">
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   <div>
     <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">Administration</p>
     <h1 class="font-serif text-4xl font-semibold text-dark-cocoa">Users</h1>
   </div>
+  {% if request.user.is_superuser %}
+  <a href="{% url 'transport:support_admin_create' %}" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-4 py-2 text-xs font-semibold text-dark-cocoa hover:brightness-95">
+    + Create support admin
+  </a>
+  {% endif %}
 </div>
 
 <form id="user-filter" method="get" data-inline-form class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-dark-cocoa bg-white p-4 md:grid-cols-4">

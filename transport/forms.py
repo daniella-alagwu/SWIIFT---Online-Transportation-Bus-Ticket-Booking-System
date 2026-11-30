@@ -5,6 +5,8 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from accounts.forms import RegisterForm
+
 from .models import Bus, Route, Schedule
 
 INPUT_CLASS = (
@@ -52,6 +54,14 @@ NIGERIAN_STATES = [
     ("Zamfara", "Zamfara"),
     ("FCT", "Federal Capital Territory"),
 ]
+
+
+class SupportAdminForm(RegisterForm):
+    def save(self):
+        user = super().save()
+        user.is_staff = True
+        user.save(update_fields=["is_staff"])
+        return user
 
 
 class RouteForm(forms.ModelForm):
