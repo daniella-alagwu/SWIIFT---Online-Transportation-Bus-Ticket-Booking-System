@@ -1,3 +1,4 @@
+
 {% extends "transport/base_admin.html" %}
 
 {% block title %}Schedules | SWIIFT{% endblock %}
@@ -110,12 +111,20 @@
           <span class="text-xs font-semibold uppercase tracking-wide text-dark-cocoa/70 lg:hidden">Actions</span>
           <div class="flex flex-wrap items-center gap-2">
             <a href="{% url 'transport:schedule_manifest' schedule.pk %}" class="rounded-lg border border-dark-cocoa px-3 py-2 text-xs font-semibold transition hover:bg-solar-yellow">Manifest</a>
+
             {% if schedule.status == "SCHEDULED" and not schedule.has_departed %}
+
             <a href="{% url 'transport:schedule_edit' schedule.pk %}" class="rounded-lg border border-dark-cocoa px-3 py-2 text-xs font-semibold transition hover:bg-solar-yellow">Edit</a>
+
+           <a href="{% url 'transport:replace_bus' schedule.pk %}" class="rounded-lg border border-dark-cocoa bg-solar-yellow px-3 py-2 text-xs font-semibold text-dark-cocoa transition hover:brightness-95">
+  Replace Bus
+</a>
+
             <form method="post" action="{% url 'transport:schedule_cancel' schedule.pk %}" onsubmit="return confirm('Cancel this schedule?');">
               {% csrf_token %}
               <button type="submit" class="cursor-pointer rounded-lg border border-red-700 bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700">Cancel</button>
             </form>
+
             {% endif %}
           </div>
         </td>

@@ -1,0 +1,78 @@
+
+{% extends "transport/base_admin.html" %}
+
+{% block title %}Replace Bus | SWIIFT{% endblock %}
+
+{% block page %}
+<div class="mx-auto max-w-2xl space-y-6">
+
+    <div>
+        <h1 class="font-serif text-3xl font-semibold text-dark-cocoa">
+            Replace Trip Bus
+        </h1>
+        <p class="mt-2 text-sm text-dark-cocoa/70">
+            Assign a replacement bus without cancelling passenger bookings.
+        </p>
+    </div>
+
+    <div class="space-y-3 rounded-xl border border-dark-cocoa bg-white p-5">
+        <h2 class="font-semibold text-dark-cocoa">Current Trip Details</h2>
+
+        <p><strong>Route:</strong> {{ schedule.route.origin }} to {{ schedule.route.destination }}</p>
+        <p><strong>Date:</strong> {{ schedule.departure_date }}</p>
+        <p><strong>Departure:</strong> {{ schedule.departure_time }}</p>
+        <p><strong>Current Bus:</strong> {{ schedule.bus.name_or_plate }}</p>
+        <p><strong>Confirmed Seats:</strong> {{ schedule.booked_seats }}</p>
+    </div>
+
+    <form method="POST" class="space-y-4 rounded-xl border border-dark-cocoa bg-white p-5">
+        {% csrf_token %}
+
+        <div>
+            <label for="replacement_bus" class="mb-2 block font-semibold text-dark-cocoa">
+                Select Replacement Bus
+            </label>
+
+            <select
+                name="replacement_bus"
+                id="replacement_bus"
+                required
+                class="w-full rounded-lg border border-dark-cocoa/40 bg-white p-3 text-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
+            >
+                <option value="">Choose a bus</option>
+
+                {% for bus in buses %}
+                    <option value="{{ bus.pk }}">
+                        {{ bus.name_or_plate }} -
+                        {{ bus.get_bus_type_display }} -
+                        {{ bus.total_seats }} seats
+                    </option>
+                {% empty %}
+                    <option value="" disabled>
+                        No active replacement buses available
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="flex flex-wrap gap-3">
+            <button
+                type="submit"
+                class="cursor-pointer rounded-lg border border-dark-cocoa bg-solar-yellow px-5 py-3 font-semibold text-dark-cocoa shadow-sm transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+                {% if not buses %}disabled{% endif %}
+            >
+                Confirm Bus Replacement
+            </button>
+
+            <a
+                href="{% url 'transport:schedule_list' %}"
+                class="rounded-lg border border-dark-cocoa px-5 py-3 font-semibold text-dark-cocoa transition hover:bg-solar-yellow"
+            >
+                Go Back
+            </a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}
+

@@ -1,11 +1,15 @@
+
 from django.contrib import messages
+from django.db import transaction
 from django.db.models import Count, Q
 from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from bookings.models import Booking
 from .forms import BusForm, RouteForm, ScheduleForm
-from .models import Bus, Route, Schedule
+from .models import Bus, PassengerNotification, Route, Schedule
 from .permissions import admin_required
 
 
@@ -178,18 +182,69 @@ def schedule_edit(request, pk):
 @admin_required
 @require_POST
 def schedule_cancel(request, pk):
-    schedule = get_object_or_404(Schedule.objects.select_related("route", "bus"), pk=pk)
-    if schedule.status == Schedule.Status.CANCELLED:
-        messages.error(request, "This schedule is already cancelled.")
-    elif schedule.has_departed:
-        messages.error(request, "This schedule has already departed and cannot be cancelled.")
-    elif schedule.booked_seats > 0:
-        messages.error(
-            request,
-            f"This schedule has {schedule.booked_seats} booked seat(s), so it cannot be cancelled yet.",
+    with transaction.atomic():
+        schedule = get_object_or_404(
+            Schedule.objects.select_for_update().select_related("route", "bus"),
+            pk=pk,
         )
-    else:
+
+        if schedule.status == Schedule.Status.CANCELLED:
+            messages.error(request, "This schedule is already cancelled.")
+            return redirect("transport:schedule_list")
+
+        if schedule.has_departed:
+            messages.error(
+                request,
+                "This schedule has already departed and cannot be cancelled.",
+            )
+            return redirect("transport:schedule_list")
+
+        confirmed_bookings = Booking.objects.filter(
+            schedule=schedule,
+            status=Booking.Status.CONFIRMED,
+        )
+
+        passenger_ids = list(
+            confirmed_bookings.values_list("user_id", flat=True).distinct()
+        )
+
+        now = timezone.now()
+
+        # Create refund requests only for bookings without an existing request.
+        confirmed_bookings.filter(
+            refund_status=Booking.RefundStatus.NOT_REQUESTED
+        ).update(
+            refund_status=Booking.RefundStatus.REQUESTED,
+            refund_reason="Trip cancelled by operator.",
+            refund_requested_at=now,
+        )
+
+        # Preserve bookings and booked seats.
         schedule.status = Schedule.Status.CANCELLED
         schedule.save(update_fields=["status"])
-        messages.success(request, f"Schedule {schedule} was cancelled.")
+
+        notification_message = (
+            f"Your trip from {schedule.route.origin} to "
+            f"{schedule.route.destination} on "
+            f"{schedule.departure_date} at {schedule.departure_time} "
+            "has been cancelled by the operator. "
+            "Please check your booking for refund information."
+        )
+
+        PassengerNotification.objects.bulk_create([
+            PassengerNotification(
+                user_id=user_id,
+                schedule=schedule,
+                title="Trip Cancelled",
+                message=notification_message,
+            )
+            for user_id in passenger_ids
+        ])
+
+    messages.success(
+        request,
+        f"Trip cancelled successfully. {len(passenger_ids)} passenger(s) "
+        "have been notified. Eligible bookings have been added to the refund queue.",
+    )
+
     return redirect("transport:schedule_list")

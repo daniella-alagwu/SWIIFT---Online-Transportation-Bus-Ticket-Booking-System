@@ -1,195 +1,243 @@
+
 {% extends "transport/base_admin.html" %}
 
 {% block title %}Bookings | SWIIFT{% endblock %}
 
 {% block page %}
-<div class="mb-6 flex items-end justify-between">
-  <div>
-    <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">Administration</p>
-    <h1 class="font-serif text-4xl font-semibold text-dark-cocoa">All Bookings</h1>
-  </div>
+
+<div class="space-y-6">
+
+    <div>
+        <p class="mb-1 text-xs uppercase tracking-widest text-dark-cocoa/80">
+            Transport management
+        </p>
+
+        <h1 class="font-serif text-3xl font-semibold text-dark-cocoa sm:text-4xl">
+            Bookings Management
+        </h1>
+
+        <p class="mt-2 text-sm text-dark-cocoa/70">
+            Manage customer bookings, refunds and trip rescheduling.
+        </p>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-dark-cocoa bg-white">
+
+        <table class="w-full text-left text-sm">
+
+            <thead class="border-b border-dark-cocoa bg-solar-yellow/40 text-xs uppercase tracking-wide text-dark-cocoa">
+                <tr>
+                    <th class="px-4 py-3">Reference</th>
+                    <th class="px-4 py-3">Passenger</th>
+                    <th class="px-4 py-3">Route</th>
+                    <th class="px-4 py-3">Travel Date</th>
+                    <th class="px-4 py-3">Seats</th>
+                    <th class="px-4 py-3">Amount</th>
+                    <th class="px-4 py-3">Booking Status</th>
+                    <th class="px-4 py-3">Refund Status</th>
+                    <th class="px-4 py-3">Actions</th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-dark-cocoa/20">
+
+                {% for booking in bookings %}
+
+                <tr class="transition hover:bg-solar-yellow/10">
+
+                    <td class="whitespace-nowrap px-4 py-4 font-semibold text-dark-cocoa">
+                        {{ booking.reference }}
+                    </td>
+
+                    <td class="px-4 py-4">
+                        {{ booking.user.get_full_name|default:booking.user.username }}
+                    </td>
+
+                    <td class="whitespace-nowrap px-4 py-4">
+                        {{ booking.schedule.route.origin }}
+                        →
+                        {{ booking.schedule.route.destination }}
+                    </td>
+
+                    <td class="whitespace-nowrap px-4 py-4">
+                        {{ booking.schedule.departure_date|date:"M. d, Y" }}
+                        <p class="text-xs text-dark-cocoa/60">
+                            {{ booking.schedule.departure_time|time:"g:i A" }}
+                        </p>
+                    </td>
+
+                    <td class="px-4 py-4">
+                        {{ booking.seat_numbers }}
+                    </td>
+
+                    <td class="whitespace-nowrap px-4 py-4">
+                        ₦{{ booking.total_amount|floatformat:2 }}
+                    </td>
+
+                    <td class="px-4 py-4">
+                        {{ booking.get_status_display }}
+                    </td>
+
+                    <td class="px-4 py-4">
+
+                        <span class="font-semibold">
+                            {{ booking.get_refund_status_display }}
+                        </span>
+
+                        {% if booking.refund_reason %}
+                        <p class="mt-2 text-xs text-dark-cocoa/70">
+                            <strong>Reason:</strong>
+                            {{ booking.refund_reason }}
+                        </p>
+                        {% endif %}
+
+                        {% if booking.refund_admin_note %}
+                        <p class="mt-2 text-xs text-dark-cocoa/70">
+                            <strong>Admin note:</strong>
+                            {{ booking.refund_admin_note }}
+                        </p>
+                        {% endif %}
+
+                    </td>
+
+                    <td class="min-w-64 space-y-4 px-4 py-4">
+
+                        {% if booking.status == "CONFIRMED" and booking.reschedule_options %}
+
+                        <div class="rounded-lg border border-dark-cocoa/20 p-3">
+
+                            <p class="mb-2 text-xs font-bold uppercase tracking-wide text-dark-cocoa">
+                                Reschedule trip
+                            </p>
+
+                            <form
+                                method="POST"
+                                action="{% url 'transport:reschedule_booking' booking.pk %}"
+                                class="space-y-2"
+                            >
+                                {% csrf_token %}
+
+                                <select
+                                    name="new_schedule"
+                                    required
+                                    class="w-full rounded-lg border border-dark-cocoa/40 bg-white p-2 text-xs"
+                                >
+                                    <option value="">Select new departure</option>
+
+                                    {% for schedule in booking.reschedule_options %}
+                                    <option value="{{ schedule.pk }}">
+                                        {{ schedule.departure_date|date:"M. d, Y" }}
+                                        — {{ schedule.departure_time|time:"g:i A" }}
+                                        | {{ schedule.bus.name_or_plate }}
+                                        | ₦{{ schedule.fare }}
+                                    </option>
+                                    {% endfor %}
+
+                                </select>
+
+                                <button
+                                    type="submit"
+                                    class="w-full cursor-pointer rounded-lg border border-dark-cocoa bg-solar-yellow px-3 py-2 text-xs font-semibold text-dark-cocoa hover:brightness-95"
+                                    onclick="return confirm('Reschedule this passenger booking?');"
+                                >
+                                    Reschedule Booking
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                        {% elif booking.status == "CONFIRMED" %}
+
+                        <p class="text-xs text-dark-cocoa/60">
+                            No eligible replacement trips available.
+                        </p>
+
+                        {% endif %}
+
+                        {% if booking.refund_status == "REQUESTED" or booking.refund_status == "APPROVED" %}
+
+                        <form
+                            method="POST"
+                            action="{% url 'transport:process_refund' booking.pk %}"
+                            class="space-y-2"
+                        >
+
+                            {% csrf_token %}
+
+                            <textarea
+                                name="admin_note"
+                                rows="2"
+                                placeholder="Admin note (optional)"
+                                class="w-full rounded-lg border border-dark-cocoa/40 p-2 text-xs focus:outline-none focus:ring-2 focus:ring-solar-yellow"
+                            ></textarea>
+
+                            {% if booking.refund_status == "REQUESTED" %}
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="approve"
+                                class="cursor-pointer rounded-lg border border-dark-cocoa bg-solar-yellow px-3 py-2 text-xs font-semibold text-dark-cocoa hover:brightness-95"
+                            >
+                                Approve
+                            </button>
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="reject"
+                                class="cursor-pointer rounded-lg border border-red-700 bg-red-600 px-3 py-2 text-xs font-semibold text-white hover:bg-red-700"
+                            >
+                                Reject
+                            </button>
+
+                            {% endif %}
+
+                            {% if booking.refund_status == "APPROVED" %}
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="mark_refunded"
+                                class="cursor-pointer rounded-lg border border-dark-cocoa bg-solar-yellow px-3 py-2 text-xs font-semibold text-dark-cocoa hover:brightness-95"
+                            >
+                                Mark as Refunded
+                            </button>
+
+                            {% endif %}
+
+                        </form>
+
+                        {% else %}
+
+                        <span class="text-xs text-dark-cocoa/60">
+                            Refund: No pending action
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="9" class="px-4 py-10 text-center text-dark-cocoa/70">
+                        No bookings found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </div>
 
-<form id="booking-filter" method="get" data-inline-form class="mb-6 grid grid-cols-1 gap-3 rounded-xl border border-dark-cocoa bg-white p-4 md:grid-cols-4">
-  <div class="md:col-span-2">
-    <label for="q" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Search</label>
-    <input
-      id="q"
-      name="q"
-      type="text"
-      value="{{ query }}"
-      autocomplete="off"
-      placeholder="Reference, passenger name, email, or route"
-      class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
-    />
-    <p class="mt-1 text-xs text-dark-cocoa/70">Type to search. Press Enter for an exact match.</p>
-  </div>
-  <div>
-    <label for="date" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Travel Date</label>
-    <input
-      id="date"
-      name="date"
-      type="date"
-      value="{{ date }}"
-      class="w-full rounded-lg border border-dark-cocoa/40 px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
-    />
-  </div>
-  <div>
-    <label for="status" class="mb-1 block text-xs font-semibold uppercase tracking-wide">Status</label>
-    <select
-      id="status"
-      name="status"
-      class="w-full rounded-lg border border-dark-cocoa/40 bg-white px-3 py-2 text-sm focus:border-dark-cocoa focus:outline-none focus:ring-2 focus:ring-solar-yellow"
-    >
-      <option value="">All statuses</option>
-      <option value="CONFIRMED" {% if status == "CONFIRMED" %}selected{% endif %}>Confirmed</option>
-      <option value="CANCELLED" {% if status == "CANCELLED" %}selected{% endif %}>Cancelled</option>
-    </select>
-  </div>
-</form>
-
-<div class="overflow-x-auto rounded-xl border border-dark-cocoa bg-white">
-  <table class="w-full text-left text-sm">
-    <thead class="border-b border-dark-cocoa text-xs uppercase tracking-wide">
-      <tr>
-        <th class="px-4 py-3">Reference</th>
-        <th class="px-4 py-3">Passenger</th>
-        <th class="px-4 py-3">Route & Date</th>
-        <th class="px-4 py-3">Bus</th>
-        <th class="px-4 py-3">Seats</th>
-        <th class="px-4 py-3">Amount</th>
-        <th class="px-4 py-3">Status</th>
-        <th class="px-4 py-3">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for b in bookings %}
-      <tr
-        class="booking-row border-b border-dark-cocoa/20"
-        data-reference="{{ b.reference|lower }}"
-        data-passenger="{{ b.user.get_full_name|default:b.user.username|lower }}"
-        data-email="{{ b.user.email|lower }}"
-        data-origin="{{ b.schedule.route.origin|lower }}"
-        data-destination="{{ b.schedule.route.destination|lower }}"
-        data-route="{{ b.schedule.route|lower }}"
-        data-bus="{{ b.schedule.bus.name_or_plate|lower }}"
-        data-date="{{ b.schedule.departure_date|date:'Y-m-d' }}"
-        data-status="{{ b.status }}"
-      >
-        <td class="px-4 py-3 font-semibold">{{ b.reference }}</td>
-        <td class="px-4 py-3">
-          <div class="font-medium">{{ b.user.get_full_name|default:b.user.username }}</div>
-          <div class="text-xs text-dark-cocoa/70">{{ b.user.email }}</div>
-        </td>
-        <td class="px-4 py-3">
-          <div class="font-medium">{{ b.schedule.route }}</div>
-          <div class="text-xs text-dark-cocoa/70">{{ b.schedule.departure_date|date:"D, j M Y" }} · {{ b.schedule.departure_time|time:"H:i" }}</div>
-        </td>
-        <td class="px-4 py-3">{{ b.schedule.bus.name_or_plate }}</td>
-        <td class="px-4 py-3 font-semibold">{{ b.seat_numbers }}</td>
-        <td class="px-4 py-3">₦{{ b.total_amount|floatformat:"0g" }}</td>
-        <td class="px-4 py-3">
-          {% if b.status == "CONFIRMED" %}
-          <span class="rounded-full border border-dark-cocoa bg-solar-yellow px-3 py-0.5 text-xs font-semibold text-dark-cocoa">Confirmed</span>
-          {% else %}
-          <span class="rounded-full border border-red-700 bg-red-600 px-3 py-0.5 text-xs font-semibold text-white">Cancelled</span>
-          {% endif %}
-        </td>
-        <td class="px-4 py-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="{% url 'transport:schedule_manifest' b.schedule.pk %}" class="rounded-lg border border-dark-cocoa px-3 py-1 text-xs font-semibold transition hover:bg-solar-yellow">
-              Manifest
-            </a>
-            {% if b.status == "CONFIRMED" %}
-            <form method="post" action="{% url 'transport:booking_cancel' b.pk %}" data-inline-form onsubmit="return confirm('Cancel booking {{ b.reference }} and release seats?');">
-              {% csrf_token %}
-              <button type="submit" class="cursor-pointer rounded-lg border border-red-700 bg-red-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-700">
-                Cancel
-              </button>
-            </form>
-            {% endif %}
-          </div>
-        </td>
-      </tr>
-      {% endfor %}
-      <tr id="empty-row" class="{% if bookings %}hidden{% endif %}">
-        <td colspan="8" class="px-4 py-8 text-center text-dark-cocoa/80">No bookings found.</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-<script>
-(function () {
-  var input = document.getElementById("q");
-  var dateInput = document.getElementById("date");
-  var statusSelect = document.getElementById("status");
-  var form = document.getElementById("booking-filter");
-  var emptyRow = document.getElementById("empty-row");
-  var rows = Array.prototype.slice.call(document.querySelectorAll(".booking-row"));
-  var exactMode = false;
-  var noticeTimer = null;
-
-  function apply(delay) {
-    var term = input.value.trim().toLowerCase();
-    var dateVal = dateInput.value;
-    var status = statusSelect.value;
-    var visible = 0;
-
-    rows.forEach(function (row) {
-      var fields = [
-        row.dataset.reference,
-        row.dataset.passenger,
-        row.dataset.email,
-        row.dataset.origin,
-        row.dataset.destination,
-        row.dataset.route,
-        row.dataset.bus
-      ];
-      var textMatch = true;
-
-      if (term) {
-        var hasExact = fields.some(function (val) { return val === term; });
-        textMatch = (exactMode || hasExact)
-          ? hasExact
-          : fields.some(function (val) { return val.indexOf(term) !== -1; });
-      }
-
-      var dateMatch = !dateVal || row.dataset.date === dateVal;
-      var statusMatch = !status || row.dataset.status === status;
-      var show = textMatch && dateMatch && statusMatch;
-      row.classList.toggle("hidden", !show);
-      if (show) { visible += 1; }
-    });
-
-    emptyRow.classList.toggle("hidden", visible !== 0);
-
-    clearTimeout(noticeTimer);
-    if (visible === 0 && (term || dateVal || status) && window.showToast) {
-      var label = input.value.trim().slice(0, 30);
-      var text = label ? 'No bookings found for "' + label + '"' : "No bookings found";
-      noticeTimer = setTimeout(function () { showToast(text, "error", "search"); }, delay);
-    }
-  }
-
-  input.addEventListener("input", function () {
-    exactMode = false;
-    apply(400);
-  });
-
-  input.addEventListener("keydown", function (event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      exactMode = true;
-      apply(0);
-    }
-  });
-
-  dateInput.addEventListener("change", function () { apply(0); });
-  statusSelect.addEventListener("change", function () { apply(0); });
-  form.addEventListener("submit", function (event) { event.preventDefault(); });
-
-  apply(0);
-})();
-</script>
 {% endblock %}
+
