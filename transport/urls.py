@@ -8,6 +8,14 @@ from . import (
     user_views,
     views,
 )
+from . import (
+    admin_dashboard_views,
+    email_views,
+    refund_views,
+    replacement_views,
+    user_views,
+    views,
+)
 
 app_name = "transport"
 
@@ -106,4 +114,9 @@ urlpatterns = [
         user_views.mark_all_notifications_read,
         name="mark_all_notifications_read",
     ),
+    path(
+    "emails/",
+    email_views.email_passengers,
+    name="email_passengers",
+),
 ]
